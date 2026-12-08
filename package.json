@@ -1,6 +1,6 @@
 {
   "name": "npm-package-nodejs-utils-lda",
-  "version": "1.0.100",
+  "version": "1.0.101",
   "description": "Este projeto tem como fins de criar e abstrair módulos basicos e utilidades para o node js",
   "exports": {
     ".": {
@@ -27,30 +27,30 @@
     "url": "https://github.com/LUISDASARTIMANHAS/npm-package-nodejs-utils/issues"
   },
   "dependencies": {
-    "@discordjs/builders": "^1.14.1",
+    "@discordjs/builders": "^1.15.0",
     "@discordjs/rest": "^2.6.3",
-    "@google/genai": "^3.0.0",
+    "@google/genai": "^3.8.0",
     "child_process": "^1.0.2",
     "cors": "^2.8.6",
-    "discord.js": "^14.27.0",
-    "dotenv": "^18.0.8",
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "express-rate-limit": "^8.7.1",
-    "figlet": "^1.12.0",
-    "form-data": "^4.0.6",
-    "helmet": "^8.3.0",
-    "mongodb": "^7.7.0",
-    "multer": "^2.4.0",
+    "express-rate-limit": "^8.7.5",
+    "figlet": "^1.13.0",
+    "form-data": "^4.0.7",
+    "helmet": "^8.3.1",
+    "mongodb": "^7.10.0",
+    "multer": "^2.5.0",
     "node-fetch": "3.3.2",
-    "node-forge": "^1.4.0",
-    "nodemailer": "^10.1.1",
+    "node-forge": "^1.4.4",
+    "nodemailer": "^10.6.4",
     "os": "^0.1.2",
     "path": "^0.12.7",
     "pg": "^8.23.1",
     "url": "^0.11.4",
     "uuid": "^14.0.3",
-    "ws": "^8.22.0",
-    "xss": "^1.0.15"
+    "ws": "^8.23.1",
+    "xss": "^1.0.17"
   },
   "devDependencies": {
     "jest": "^30.5.2"
