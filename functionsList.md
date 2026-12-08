@@ -61,6 +61,7 @@ function httpsFirewallMiddleware(app);
 function httpsSecurityMiddleware(req, res, next);
 function registerRoutes(mainRouter);
 function requestLoggerMiddleware(mainRouter);
+function seoTagsMiddleware(app);
 function StatusDashboard(app);
 
 // expose folders

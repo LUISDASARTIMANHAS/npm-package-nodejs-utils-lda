@@ -6,6 +6,7 @@ import discordRequestLoggerMiddleware from "./middlewares/discordRequestLoggerMi
 import httpsFirewallMiddleware from "./middlewares/httpsFirewall.mjs";
 import rateLimitMiddleware from "./middlewares/rateLimitMiddleware.mjs";
 import requestLoggerMiddleware from "./middlewares/requestLoggerMiddleware.mjs";
+import seoTagsMiddleware from "./middlewares/seoTagsMiddleware.mjs";
 import logsDashboardMiddleWare from "./middlewares/routerLogsDash.mjs";
 import routerStatusMiddleware from "./middlewares/routerStatusMiddleware.mjs";
 import { pathTraversalMiddleware } from "./middlewares/pathTraversalMiddleware.mjs";
@@ -18,6 +19,7 @@ import { pathTraversalMiddleware } from "./middlewares/pathTraversalMiddleware.m
  */
 export function registerRoutes(mainRouter) {
   httpsFirewallMiddleware(mainRouter); // SEMPRE primeiro devido ao cors
+  seoTagsMiddleware(mainRouter);
   rateLimitMiddleware(mainRouter);
   pathTraversalMiddleware(mainRouter);
 
@@ -45,3 +47,5 @@ export function applyAutoMiddlewares(app) {
     "\n\t[npm-package-nodejs-utils-lda] Automatic middlewares loaded!\n",
   );
 }
+
+export { seoTagsMiddleware };

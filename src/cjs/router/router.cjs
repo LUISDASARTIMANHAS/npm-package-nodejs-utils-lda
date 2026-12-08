@@ -2,6 +2,7 @@ const rateLimitMiddleware = require("./middlewares/rateLimitMiddleware.cjs");
 const httpsFirewallMiddleware = require("./middlewares/httpsFirewall.cjs");
 const requestLoggerMiddleware = require("./middlewares/requestLoggerMiddleware.cjs");
 const discordRequestLoggerMiddleware = require("./middlewares/discordRequestLoggerMiddleware.cjs");
+const seoTagsMiddleware = require("./middlewares/seoTagsMiddleware.cjs");
 const cacheMiddleware = require("./middlewares/cacheMiddleware.cjs");
 const checkHeaderMiddleware = require("./middlewares/checkHeaderMiddleware.cjs");
 const defaultRoutesMiddleware = require("./middlewares/defaultRoutesMiddleware.cjs");
@@ -33,6 +34,7 @@ function logsDashboard(mainRouter) {
  */
 function registerRoutes(mainRouter) {
   httpsFirewallMiddleware(mainRouter); // SEMPRE primeiro devido ao cors
+  seoTagsMiddleware(mainRouter);
   rateLimitMiddleware(mainRouter);
   pathTraversalMiddleware(mainRouter);
 
@@ -72,4 +74,5 @@ module.exports = {
   routerStatusMiddleware,
   checkHeaderMiddleware,
   cacheMiddleware,
+  seoTagsMiddleware,
 };

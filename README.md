@@ -16,6 +16,34 @@ automatic generation of AES + RSA KEYS FOR ENCRYPTION
 
 [DiscordUtils](./discordUtils.md)
 
+## SEO response headers
+
+When `registerRoutes(app)` is used, the library adds configurable SEO metadata
+to response headers. Set the `seo` object in the application's `config.json`:
+
+```json
+{
+  "seo": {
+    "enabled": true,
+    "title": "My server",
+    "description": "Description of my server",
+    "image": "https://example.com/preview.png"
+  }
+}
+```
+
+The middleware also sets `url` and `og:url` from `req.originalUrl`. It exposes
+the metadata as JSON in the `seoTags` response header. These are custom HTTP
+headers; the middleware does not inject `<meta>` tags into HTML responses.
+
+### PT-BR
+
+Ao usar `registerRoutes(app)`, a biblioteca adiciona esses metadados aos
+cabeçalhos da resposta. Configure `seo.enabled`, `seo.title`,
+`seo.description` e `seo.image` no `config.json`. A URL é preenchida por
+requisição com `req.originalUrl`. Esses são cabeçalhos HTTP personalizados; a
+middleware não injeta tags `<meta>` no HTML.
+
 ## self-hosted status dashboard
 
 The dashboard uses the /status route, automatically created with the function StatusDashboard(app). This means you can also use the endpoint, but don't overwrite it.
