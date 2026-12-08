@@ -2,63 +2,61 @@ const express = require("express");
 const path = require("path");
 const fs = require("fs");
 const { httpInternalServerError } = require("../router/exceptionAPI.cjs");
+const { analyzeLogs } = require("../logger/analytics.cjs");
+const { renderLogsAnalyticsDashboard } = require("./logsDashboardTemplate.cjs");
+
 const routerLogsDash = express.Router();
 const LOGS_DIR = "logs";
 
 /**
- * Lista arquivos da pasta /logs
+ * Renderiza o Dashboard de Analytics de Logs (/logs e /logs/analytics)
  */
-routerLogsDash.get("/", async (req, res) => {
-  try {
-    const files = await fs.promises.readdir(LOGS_DIR);
+routerLogsDash.get("/", (req, res) => {
+	res.status(200).send(renderLogsAnalyticsDashboard());
+});
 
-    const fileLinks = files
-      .map((file) => {
-        return `
-            <li class="list-group-item">
-              <a href="/logs/${file}" target="_blank">${file}</a>
-            </li>
-          `;
-      })
-      .join("");
+routerLogsDash.get("/analytics", (req, res) => {
+	res.status(200).send(renderLogsAnalyticsDashboard());
+});
 
-    res.status(200).send(`
-        <!doctype html>
-        <html lang="pt-BR">
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>Logs Dashboard</title>
-          <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-        </head>
-        <body class="bg-dark text-light">
-          <div class="container py-5">
-            <h1 class="mb-4">Logs Dashboard</h1>
-            <ul class="list-group">
-              ${fileLinks || "<li class='list-group-item'>Nenhum arquivo encontrado</li>"}
-            </ul>
-          </div>
-        </body>
-        </html>
-      `);
-  } catch (error) {
-    console.error("ERRO REAL:", error);
-    httpInternalServerError(res,"Erro ao listar arquivos.");
-  }
+/**
+ * Endpoint JSON com métricas e analytics dos arquivos em /logs
+ */
+routerLogsDash.get("/api/analytics", async (req, res) => {
+	try {
+		const { file, level, tag, search, limit } = req.query;
+		const analytics = await analyzeLogs({
+			logsDir: LOGS_DIR,
+			file: file || undefined,
+			level: level || undefined,
+			tag: tag || undefined,
+			search: search || undefined,
+			limit: limit ? Number(limit) : 100,
+		});
+		res.status(200).json(analytics);
+	} catch (error) {
+		console.error("ERRO REAL:", error);
+		httpInternalServerError(res, "Erro ao gerar analytics de logs.");
+	}
 });
 
 /**
  * Permite acessar arquivos individuais
  */
 routerLogsDash.get("/:filename", (req, res) => {
-  const filePath = path.join(LOGS_DIR, req.params.filename);
+	const resolvedLogsDir = path.resolve(LOGS_DIR);
+	const resolvedFilePath = path.resolve(resolvedLogsDir, req.params.filename);
 
-  // Proteção contra path traversal
-  if (!filePath.startsWith(LOGS_DIR)) {
-    return res.status(403).send("Acesso negado.");
-  }
+	// Proteção contra path traversal
+	if (!resolvedFilePath.startsWith(resolvedLogsDir + path.sep)) {
+		return res.status(403).send("Acesso negado.");
+	}
 
-  res.sendFile(filePath);
+	if (!fs.existsSync(resolvedFilePath)) {
+		return res.status(404).send("Arquivo não encontrado.");
+	}
+
+	return res.sendFile(resolvedFilePath);
 });
 
 module.exports = routerLogsDash;

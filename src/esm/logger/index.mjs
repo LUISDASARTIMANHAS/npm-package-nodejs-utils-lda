@@ -1,4 +1,5 @@
 import { baseLog } from "./core.mjs";
+export { parseLogLine, analyzeLogs } from "./analytics.mjs";
 
 /**
  * Log padrão

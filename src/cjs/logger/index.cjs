@@ -1,4 +1,5 @@
 const { baseLog } = require("./core.cjs");
+const { parseLogLine, analyzeLogs } = require("./analytics.cjs");
 
 /**
  * Log padrão
@@ -72,4 +73,4 @@ function logRequest(req, warning, filename, maxLength = 512) {
   });
 }
 
-module.exports = { log, logError, logRequest };
+module.exports = { log, logError, logRequest, parseLogLine, analyzeLogs };

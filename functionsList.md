@@ -40,6 +40,10 @@ function spaceUsed(space, used);
 function serverTry(res,callback)
 function sendFileToDiscord(file, webhookUrl);
 function log(message, filepath = "logs.txt", maxLength = 100);
+function logError(message, filename, maxLength);
+function logRequest(req, warning, filename, maxLength = 512);
+function parseLogLine(line, filename);
+async function analyzeLogs(options = {});
 async function shell(cmd, args = []);
 function sanitizeNetworkInterfaces(interfaces);
 

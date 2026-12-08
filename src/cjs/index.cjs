@@ -17,7 +17,7 @@ const antiReplyMiddleware = require("./security/antiReplay.cjs");
 const { saveFile, saveBot } = require("./storage/index.cjs");
 
 // logger
-const { log } = require("./logger/index.cjs");
+const { log, logError, logRequest, parseLogLine, analyzeLogs } = require("./logger/index.cjs");
 
 // ----------------------------
 // EXPORTS (API PÚBLICA)
@@ -66,6 +66,13 @@ module.exports = {
   ...require("./auth/auth.service.cjs"),
   ...require("./auth/auth.verify.cjs"),
   ...require("./auth/otp.store.cjs"),
+
+  // Logger
+  log,
+  logError,
+  logRequest,
+  parseLogLine,
+  analyzeLogs,
 
   // Misc
   sendFileToDiscord,

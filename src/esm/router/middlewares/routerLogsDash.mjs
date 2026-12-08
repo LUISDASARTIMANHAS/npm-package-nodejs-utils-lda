@@ -1,79 +1,77 @@
 import { Router } from "express";
-import { join } from "path";
-import { promises } from "fs";
-import { httpForbidden, httpInternalServerError } from "../exceptionAPI.mjs";
+import { resolve, sep } from "path";
+import { existsSync } from "fs";
+import { httpForbidden, httpInternalServerError, httpNotFound } from "../exceptionAPI.mjs";
 import { exposeLogsFolder } from "../../utils.mjs";
+import { analyzeLogs } from "../../logger/analytics.mjs";
+import { renderLogsAnalyticsDashboard } from "../logsDashboardTemplate.mjs";
+
 const routerLogsDash = Router();
 const LOGS_DIR = "logs";
 
 /**
- * Lista arquivos da pasta /logs
+ * Renderiza o Dashboard de Analytics de Logs (/logs e /logs/analytics)
  */
-routerLogsDash.get("/", async (req, res) => {
-  try {
-    const files = await promises.readdir(LOGS_DIR);
+routerLogsDash.get("/", (req, res) => {
+	res.status(200).send(renderLogsAnalyticsDashboard());
+});
 
-    const fileLinks = files
-      .map((file) => {
-        return `
-            <li class="list-group-item">
-              <a href="/logs/${file}" target="_blank">${file}</a>
-            </li>
-          `;
-      })
-      .join("");
+routerLogsDash.get("/analytics", (req, res) => {
+	res.status(200).send(renderLogsAnalyticsDashboard());
+});
 
-    res.status(200).send(`
-        <!doctype html>
-        <html lang="pt-BR">
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <title>Logs Dashboard</title>
-          <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-        </head>
-        <body class="bg-dark text-light">
-          <div class="container py-5">
-            <h1 class="mb-4">Logs Dashboard</h1>
-            <ul class="list-group">
-              ${fileLinks || "<li class='list-group-item'>Nenhum arquivo encontrado</li>"}
-            </ul>
-          </div>
-        </body>
-        </html>
-      `);
-  } catch (error) {
-    console.error("ERRO REAL:", error);
-    httpInternalServerError(res,"Erro ao listar arquivos.");
-  }
+/**
+ * Endpoint JSON com métricas e analytics dos arquivos em /logs
+ */
+routerLogsDash.get("/api/analytics", async (req, res) => {
+	try {
+		const { file, level, tag, search, limit } = req.query;
+		const analytics = await analyzeLogs({
+			logsDir: LOGS_DIR,
+			file: file || undefined,
+			level: level || undefined,
+			tag: tag || undefined,
+			search: search || undefined,
+			limit: limit ? Number(limit) : 100,
+		});
+		res.status(200).json(analytics);
+	} catch (error) {
+		console.error("ERRO REAL:", error);
+		httpInternalServerError(res, "Erro ao gerar analytics de logs.");
+	}
 });
 
 /**
  * Permite acessar arquivos individuais
  */
 routerLogsDash.get("/:filename", (req, res) => {
-  const filePath = join(LOGS_DIR, req.params.filename);
+	const resolvedLogsDir = resolve(LOGS_DIR);
+	const resolvedFilePath = resolve(resolvedLogsDir, req.params.filename);
 
-  // Proteção contra path traversal
-  if (!filePath.startsWith(LOGS_DIR)) {
-    return httpForbidden(res, "Acesso negado.");
-  }
+	// Proteção contra path traversal
+	if (!resolvedFilePath.startsWith(resolvedLogsDir + sep)) {
+		return httpForbidden(res, "Acesso negado.");
+	}
 
-  res.sendFile(filePath);
+	if (!existsSync(resolvedFilePath)) {
+		return httpNotFound(res, "Arquivo não encontrado.");
+	}
+
+	return res.sendFile(resolvedFilePath);
 });
 
 /**
- * Registra rota dinâmica para listagem e acesso aos logs
- * @param {import("express").Express} app
- * @returns {boolean}
+ * Registra rota dinâmica para listagem, analytics e acesso aos logs
+ * @param {import("express").Express} mainRouter
+ * @returns {import("express").Express}
  */
 export function logsDashboardMiddleWare(mainRouter) {
-  // e necessario expor a pasta primeiro antes de ter uma rota
-  exposeLogsFolder(mainRouter);
+	// e necessario expor a pasta primeiro antes de ter uma rota
+	exposeLogsFolder(mainRouter);
 
-  mainRouter.use("/logs", routerLogsDash);
-  console.log("\n\t[npm-package-nodejs-utils-lda] [LogsDash] loaded!");
-  return mainRouter;
+	mainRouter.use("/logs", routerLogsDash);
+	console.log("\n\t[npm-package-nodejs-utils-lda] [LogsDash] loaded!");
+	return mainRouter;
 }
 
 export default logsDashboardMiddleWare;
