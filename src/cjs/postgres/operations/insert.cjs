@@ -1,4 +1,5 @@
 const { queryPostgres } = require("../connection.cjs");
+const { runPostgresOperation } = require("../logger.cjs");
 const { quoteIdentifier } = require("../utils.cjs");
 
 /**
@@ -24,8 +25,13 @@ async function insertRow(tableName, data) {
 	const values = entries.map(([, val]) => val);
 
 	const sql = `INSERT INTO ${quotedTable} (${columns.join(", ")}) VALUES (${placeholders.join(", ")}) RETURNING *`;
-	const result = await queryPostgres(sql, values);
-	return result.rows[0];
+	return runPostgresOperation(
+		{ operation: "insertRow", tableName },
+		async () => {
+			const result = await queryPostgres(sql, values);
+			return result.rows[0];
+		},
+	);
 }
 
 /**
@@ -68,8 +74,13 @@ async function insertManyRows(tableName, data) {
 	}
 
 	const sql = `INSERT INTO ${quotedTable} (${quotedColumns.join(", ")}) VALUES ${rowPlaceholders.join(", ")} RETURNING *`;
-	const result = await queryPostgres(sql, values);
-	return result.rows;
+	return runPostgresOperation(
+		{ operation: "insertManyRows", tableName, meta: `count=${data.length}` },
+		async () => {
+			const result = await queryPostgres(sql, values);
+			return result.rows;
+		},
+	);
 }
 
 module.exports = {

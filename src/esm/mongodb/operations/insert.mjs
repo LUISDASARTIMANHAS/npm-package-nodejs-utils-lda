@@ -1,4 +1,5 @@
 import { getCollection } from "../collection.mjs";
+import { runMongoOperation } from "../logger.mjs";
 
 /**
  * Insere um documento.
@@ -13,9 +14,13 @@ export async function insertDocument(databaseName, collectionName, data) {
     throw new TypeError("Data must be object");
   }
 
-  const collection = await getCollection(databaseName, collectionName);
-
-  return collection.insertOne(data);
+  return runMongoOperation(
+    { operation: "insertDocument", databaseName, collectionName },
+    async () => {
+      const collection = await getCollection(databaseName, collectionName);
+      return collection.insertOne(data);
+    },
+  );
 }
 
 /**
@@ -31,7 +36,16 @@ export async function insertManyDocuments(databaseName, collectionName, data) {
     throw new TypeError("Data must be array");
   }
 
-  const collection = await getCollection(databaseName, collectionName);
-
-  return collection.insertMany(data);
+  return runMongoOperation(
+    {
+      operation: "insertManyDocuments",
+      databaseName,
+      collectionName,
+      meta: `count=${data.length}`,
+    },
+    async () => {
+      const collection = await getCollection(databaseName, collectionName);
+      return collection.insertMany(data);
+    },
+  );
 }

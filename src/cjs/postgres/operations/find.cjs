@@ -1,4 +1,5 @@
 const { queryPostgres } = require("../connection.cjs");
+const { runPostgresOperation } = require("../logger.cjs");
 const {
 	quoteIdentifier,
 	buildWhereClause,
@@ -42,8 +43,13 @@ async function findRows(tableName, filter = {}, options = {}) {
 		params.push(options.offset);
 	}
 
-	const result = await queryPostgres(parts.join(" "), params);
-	return result.rows;
+	return runPostgresOperation(
+		{ operation: "findRows", tableName },
+		async () => {
+			const result = await queryPostgres(parts.join(" "), params);
+			return result.rows;
+		},
+	);
 }
 
 /**

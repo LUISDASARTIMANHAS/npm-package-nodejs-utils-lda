@@ -1,4 +1,5 @@
 import { queryPostgres } from "../connection.mjs";
+import { runPostgresOperation } from "../logger.mjs";
 import { quoteIdentifier, buildWhereClause } from "../utils.mjs";
 
 /**
@@ -13,6 +14,11 @@ export async function existsRow(tableName, filter = {}) {
 	const { clause, params } = buildWhereClause(filter);
 
 	const sql = `SELECT EXISTS(SELECT 1 FROM ${quotedTable} ${clause}) AS "exists"`.trim();
-	const result = await queryPostgres(sql, params);
-	return Boolean(result.rows[0]?.exists);
+	return runPostgresOperation(
+		{ operation: "existsRow", tableName },
+		async () => {
+			const result = await queryPostgres(sql, params);
+			return Boolean(result.rows[0]?.exists);
+		},
+	);
 }

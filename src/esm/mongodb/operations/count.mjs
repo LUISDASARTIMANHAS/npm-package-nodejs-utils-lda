@@ -1,4 +1,5 @@
 import { getCollection } from "../collection.mjs";
+import { runMongoOperation } from "../logger.mjs";
 
 /**
  * Conta documentos.
@@ -9,7 +10,11 @@ import { getCollection } from "../collection.mjs";
  * @returns {Promise<number>}
  */
 export async function countDocuments(databaseName, collectionName, query = {}) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.countDocuments(query);
+	return runMongoOperation(
+		{ operation: "countDocuments", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.countDocuments(query);
+		},
+	);
 }

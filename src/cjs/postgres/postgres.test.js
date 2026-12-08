@@ -20,6 +20,14 @@ jest.mock("node-fetch", () => ({
 	default: jest.fn(),
 }));
 
+const mockPgLog = jest.fn();
+const mockPgLogError = jest.fn();
+
+jest.mock("../logger/index.cjs", () => ({
+	log: mockPgLog,
+	logError: mockPgLogError,
+}));
+
 describe("PostgreSQL module", () => {
 	beforeEach(() => {
 		jest.resetModules();
@@ -227,5 +235,29 @@ describe("PostgreSQL module", () => {
 		expect(typeof pgIndex.deleteRows).toBe("function");
 		expect(typeof pgIndex.countRows).toBe("function");
 		expect(typeof pgIndex.existsRow).toBe("function");
+	});
+
+	test("logs operation context and detailed PostgreSQL error metadata", async () => {
+		process.env.DATABASE_URL = "postgres://localhost:5432/db";
+		const pgErr = Object.assign(new Error("duplicate key value violates unique constraint"), {
+			code: "23505",
+			detail: "Key (email)=(a@b.com) already exists.",
+		});
+		mockPoolQuery.mockRejectedValueOnce(pgErr);
+
+		const { insertRow } = require("./operations/insert.cjs");
+
+		await expect(insertRow("users", { email: "a@b.com" })).rejects.toThrow(
+			"duplicate key",
+		);
+
+		expect(mockPgLogError).toHaveBeenCalledWith(
+			expect.stringContaining("[POSTGRES] [insertRow] Falha em table=users"),
+			"postgres.log",
+		);
+		expect(mockPgLogError).toHaveBeenCalledWith(
+			expect.stringContaining("code=23505 | detail=Key (email)=(a@b.com) already exists."),
+			"postgres.log",
+		);
 	});
 });

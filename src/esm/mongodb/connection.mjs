@@ -1,6 +1,8 @@
 import "dotenv/config";
 
 import { MongoClient, ServerApiVersion } from "mongodb";
+import { log, logError } from "../logger/index.mjs";
+import { MONGO_LOG_FILE, formatMongoError } from "./logger.mjs";
 
 let client = null;
 
@@ -18,10 +20,12 @@ export async function connectMongo(connectionString) {
 	const uri = connectionString || process.env.MONGO_CONNECTION_STRING;
 
 	if (!uri) {
-		throw new Error("MONGO_CONNECTION_STRING not defined");
+		const err = new Error("MONGO_CONNECTION_STRING not defined");
+		logError(`[MONGODB] [connectMongo] Falha de configuração: ${err.message}`, MONGO_LOG_FILE);
+		throw err;
 	}
 
-	client = new MongoClient(uri, {
+	const newClient = new MongoClient(uri, {
 		serverApi: {
 			version: ServerApiVersion.v1,
 			strict: true,
@@ -39,11 +43,20 @@ export async function connectMongo(connectionString) {
 		family: 4, // Use IPv4, skip trying IPv6
 	});
 
-	await client.connect();
+	log("[MONGODB] [connectMongo] Conectando ao servidor MongoDB...", MONGO_LOG_FILE);
 
-	console.log("MongoDB connected");
-
-	return client;
+	try {
+		await newClient.connect();
+		client = newClient;
+		log("[MONGODB] [connectMongo] MongoDB conectado com sucesso", MONGO_LOG_FILE);
+		return client;
+	} catch (error) {
+		logError(
+			`[MONGODB] [connectMongo] Falha ao conectar ao MongoDB: ${formatMongoError(error)}`,
+			MONGO_LOG_FILE,
+		);
+		throw error;
+	}
 }
 
 /**
@@ -58,5 +71,5 @@ export async function closeMongo() {
 
 	client = null;
 
-	console.log("MongoDB disconnected");
+	log("[MONGODB] [closeMongo] MongoDB desconectado", MONGO_LOG_FILE);
 }

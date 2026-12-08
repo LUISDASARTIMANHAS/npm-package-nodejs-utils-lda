@@ -1,4 +1,5 @@
 const { queryPostgres } = require("../connection.cjs");
+const { runPostgresOperation } = require("../logger.cjs");
 const { quoteIdentifier, buildWhereClause } = require("../utils.cjs");
 
 /**
@@ -13,8 +14,13 @@ async function countRows(tableName, filter = {}) {
 	const { clause, params } = buildWhereClause(filter);
 
 	const sql = `SELECT COUNT(*)::int AS total FROM ${quotedTable} ${clause}`.trim();
-	const result = await queryPostgres(sql, params);
-	return result.rows[0]?.total || 0;
+	return runPostgresOperation(
+		{ operation: "countRows", tableName },
+		async () => {
+			const result = await queryPostgres(sql, params);
+			return result.rows[0]?.total || 0;
+		},
+	);
 }
 
 module.exports = {

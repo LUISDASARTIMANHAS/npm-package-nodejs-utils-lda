@@ -1,4 +1,5 @@
 const { getCollection } = require("../collection.cjs");
+const { runMongoOperation } = require("../logger.cjs");
 
 /**
  * Remove um documento.
@@ -9,9 +10,13 @@ const { getCollection } = require("../collection.cjs");
  * @returns {Promise<object>}
  */
 async function deleteOneDocument(databaseName, collectionName, filter) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.deleteOne(filter);
+	return runMongoOperation(
+		{ operation: "deleteOneDocument", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.deleteOne(filter);
+		},
+	);
 }
 
 /**
@@ -23,9 +28,13 @@ async function deleteOneDocument(databaseName, collectionName, filter) {
  * @returns {Promise<object>}
  */
 async function deleteManyDocuments(databaseName, collectionName, filter) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.deleteMany(filter);
+	return runMongoOperation(
+		{ operation: "deleteManyDocuments", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.deleteMany(filter);
+		},
+	);
 }
 
 module.exports = {

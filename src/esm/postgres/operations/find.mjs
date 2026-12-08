@@ -1,4 +1,5 @@
 import { queryPostgres } from "../connection.mjs";
+import { runPostgresOperation } from "../logger.mjs";
 import {
 	quoteIdentifier,
 	buildWhereClause,
@@ -42,8 +43,13 @@ export async function findRows(tableName, filter = {}, options = {}) {
 		params.push(options.offset);
 	}
 
-	const result = await queryPostgres(parts.join(" "), params);
-	return result.rows;
+	return runPostgresOperation(
+		{ operation: "findRows", tableName },
+		async () => {
+			const result = await queryPostgres(parts.join(" "), params);
+			return result.rows;
+		},
+	);
 }
 
 /**

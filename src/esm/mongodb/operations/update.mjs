@@ -1,4 +1,5 @@
 import { getCollection } from "../collection.mjs";
+import { runMongoOperation } from "../logger.mjs";
 
 /**
  * Atualiza um documento.
@@ -17,9 +18,13 @@ export async function updateOneDocument(
 	update,
 	options = {},
 ) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.updateOne(filter, update, options);
+	return runMongoOperation(
+		{ operation: "updateOneDocument", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.updateOne(filter, update, options);
+		},
+	);
 }
 
 /**
@@ -39,7 +44,11 @@ export async function updateManyDocuments(
 	update,
 	options = {},
 ) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.updateMany(filter, update, options);
+	return runMongoOperation(
+		{ operation: "updateManyDocuments", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.updateMany(filter, update, options);
+		},
+	);
 }

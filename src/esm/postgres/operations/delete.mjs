@@ -1,4 +1,5 @@
 import { queryPostgres } from "../connection.mjs";
+import { runPostgresOperation } from "../logger.mjs";
 import { quoteIdentifier, buildWhereClause } from "../utils.mjs";
 
 /**
@@ -13,8 +14,13 @@ export async function deleteOneRow(tableName, filter) {
 	const { clause, params } = buildWhereClause(filter);
 
 	const sql = `DELETE FROM ${quotedTable} WHERE ctid IN (SELECT ctid FROM ${quotedTable} ${clause} LIMIT 1) RETURNING *`;
-	const result = await queryPostgres(sql, params);
-	return result.rows[0] || null;
+	return runPostgresOperation(
+		{ operation: "deleteOneRow", tableName },
+		async () => {
+			const result = await queryPostgres(sql, params);
+			return result.rows[0] || null;
+		},
+	);
 }
 
 /**
@@ -29,6 +35,11 @@ export async function deleteRows(tableName, filter) {
 	const { clause, params } = buildWhereClause(filter);
 
 	const sql = `DELETE FROM ${quotedTable} ${clause} RETURNING *`.trim();
-	const result = await queryPostgres(sql, params);
-	return result.rows;
+	return runPostgresOperation(
+		{ operation: "deleteRows", tableName },
+		async () => {
+			const result = await queryPostgres(sql, params);
+			return result.rows;
+		},
+	);
 }

@@ -1,4 +1,5 @@
 const { getCollection } = require("../collection.cjs");
+const { runMongoOperation } = require("../logger.cjs");
 
 /**
  * Conta documentos.
@@ -9,9 +10,13 @@ const { getCollection } = require("../collection.cjs");
  * @returns {Promise<number>}
  */
 async function countDocuments(databaseName, collectionName, query = {}) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.countDocuments(query);
+	return runMongoOperation(
+		{ operation: "countDocuments", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.countDocuments(query);
+		},
+	);
 }
 
 module.exports = {

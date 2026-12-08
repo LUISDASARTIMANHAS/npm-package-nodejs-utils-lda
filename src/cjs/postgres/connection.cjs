@@ -1,6 +1,8 @@
 require("dotenv/config");
 
 const { Pool } = require("pg");
+const { log, logError } = require("../logger/index.cjs");
+const { POSTGRES_LOG_FILE, formatPostgresError } = require("./logger.cjs");
 
 let pool = null;
 
@@ -23,9 +25,11 @@ async function connectPostgres(connectionString, options = {}) {
 		process.env.CONNECTION_STRING;
 
 	if (!uri && !options.host) {
-		throw new Error(
+		const err = new Error(
 			"POSTGRES_CONNECTION_STRING, DATABASE_URL or CONNECTION_STRING not defined",
 		);
+		logError(`[POSTGRES] [connectPostgres] Falha de configuração: ${err.message}`, POSTGRES_LOG_FILE);
+		throw err;
 	}
 
 	const newPool = new Pool({
@@ -36,20 +40,30 @@ async function connectPostgres(connectionString, options = {}) {
 		...options,
 	});
 
-	const client = await newPool.connect();
+	log("[POSTGRES] [connectPostgres] Conectando ao PostgreSQL...", POSTGRES_LOG_FILE);
 
 	try {
-		await client.query("SELECT NOW()");
-	} finally {
-		client.release();
+		const client = await newPool.connect();
+
+		try {
+			await client.query("SELECT NOW()");
+		} finally {
+			client.release();
+		}
+
+		pool = newPool;
+		global.connection = pool;
+
+		log("[POSTGRES] [connectPostgres] PostgreSQL conectado com sucesso", POSTGRES_LOG_FILE);
+
+		return pool;
+	} catch (error) {
+		logError(
+			`[POSTGRES] [connectPostgres] Falha ao conectar ao PostgreSQL: ${formatPostgresError(error)}`,
+			POSTGRES_LOG_FILE,
+		);
+		throw error;
 	}
-
-	pool = newPool;
-	global.connection = pool;
-
-	console.log("PostgreSQL connected");
-
-	return pool;
 }
 
 /**
@@ -78,7 +92,16 @@ async function queryPostgres(text, params = []) {
 	}
 
 	const activePool = await getPostgresPool();
-	return activePool.query(text, params);
+	try {
+		return await activePool.query(text, params);
+	} catch (error) {
+		const sqlPreview = text.replace(/\s+/g, " ").trim().slice(0, 120);
+		logError(
+			`[POSTGRES] [queryPostgres] Falha na query (${sqlPreview}): ${formatPostgresError(error)}`,
+			POSTGRES_LOG_FILE,
+		);
+		throw error;
+	}
 }
 
 /**
@@ -95,14 +118,23 @@ async function withPostgresTransaction(callback) {
 
 	const activePool = await getPostgresPool();
 	const client = await activePool.connect();
+	const start = Date.now();
 
 	try {
 		await client.query("BEGIN");
 		const result = await callback(client);
 		await client.query("COMMIT");
+		log(
+			`[POSTGRES] [withPostgresTransaction] Transação concluída (COMMIT, ${Date.now() - start}ms)`,
+			POSTGRES_LOG_FILE,
+		);
 		return result;
 	} catch (error) {
 		await client.query("ROLLBACK");
+		logError(
+			`[POSTGRES] [withPostgresTransaction] Transação revertida (ROLLBACK, ${Date.now() - start}ms): ${formatPostgresError(error)}`,
+			POSTGRES_LOG_FILE,
+		);
 		throw error;
 	} finally {
 		client.release();
@@ -124,7 +156,7 @@ async function closePostgres() {
 		delete global.connection;
 	}
 
-	console.log("PostgreSQL disconnected");
+	log("[POSTGRES] [closePostgres] PostgreSQL desconectado", POSTGRES_LOG_FILE);
 }
 
 module.exports = {

@@ -1,4 +1,5 @@
 import { getCollection } from "../collection.mjs";
+import { runMongoOperation } from "../logger.mjs";
 
 /**
  * Remove um documento.
@@ -9,9 +10,13 @@ import { getCollection } from "../collection.mjs";
  * @returns {Promise<object>}
  */
 export async function deleteOneDocument(databaseName, collectionName, filter) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.deleteOne(filter);
+	return runMongoOperation(
+		{ operation: "deleteOneDocument", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.deleteOne(filter);
+		},
+	);
 }
 
 /**
@@ -27,7 +32,11 @@ export async function deleteManyDocuments(
 	collectionName,
 	filter,
 ) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.deleteMany(filter);
+	return runMongoOperation(
+		{ operation: "deleteManyDocuments", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.deleteMany(filter);
+		},
+	);
 }

@@ -1,4 +1,5 @@
 const { getCollection } = require("../collection.cjs");
+const { runMongoOperation } = require("../logger.cjs");
 
 /**
  * Executa aggregate pipeline.
@@ -15,9 +16,18 @@ async function aggregateDocuments(
 	pipeline = [],
 	options = {},
 ) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.aggregate(pipeline, options).toArray();
+	return runMongoOperation(
+		{
+			operation: "aggregateDocuments",
+			databaseName,
+			collectionName,
+			meta: `stages=${pipeline.length}`,
+		},
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.aggregate(pipeline, options).toArray();
+		},
+	);
 }
 
 module.exports = {

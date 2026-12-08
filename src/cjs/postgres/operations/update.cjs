@@ -1,4 +1,5 @@
 const { queryPostgres } = require("../connection.cjs");
+const { runPostgresOperation } = require("../logger.cjs");
 const { quoteIdentifier, buildWhereClause } = require("../utils.cjs");
 
 /**
@@ -44,8 +45,13 @@ async function updateOneRow(tableName, filter, data) {
 	const { clause, params: whereParams } = buildWhereClause(filter, nextIndex);
 
 	const sql = `UPDATE ${quotedTable} SET ${setClause} WHERE ctid IN (SELECT ctid FROM ${quotedTable} ${clause} LIMIT 1) RETURNING *`;
-	const result = await queryPostgres(sql, [...params, ...whereParams]);
-	return result.rows[0] || null;
+	return runPostgresOperation(
+		{ operation: "updateOneRow", tableName },
+		async () => {
+			const result = await queryPostgres(sql, [...params, ...whereParams]);
+			return result.rows[0] || null;
+		},
+	);
 }
 
 /**
@@ -62,8 +68,13 @@ async function updateRows(tableName, filter, data) {
 	const { clause, params: whereParams } = buildWhereClause(filter, nextIndex);
 
 	const sql = `UPDATE ${quotedTable} SET ${setClause} ${clause} RETURNING *`.trim();
-	const result = await queryPostgres(sql, [...params, ...whereParams]);
-	return result.rows;
+	return runPostgresOperation(
+		{ operation: "updateRows", tableName },
+		async () => {
+			const result = await queryPostgres(sql, [...params, ...whereParams]);
+			return result.rows;
+		},
+	);
 }
 
 /**
@@ -111,8 +122,13 @@ async function upsertRow(tableName, data, conflictColumns = ["id"]) {
 			: "DO NOTHING";
 
 	const sql = `INSERT INTO ${quotedTable} (${columns.join(", ")}) VALUES (${placeholders.join(", ")}) ON CONFLICT (${quotedConflicts.join(", ")}) ${onConflictAction} RETURNING *`;
-	const result = await queryPostgres(sql, values);
-	return result.rows[0] || null;
+	return runPostgresOperation(
+		{ operation: "upsertRow", tableName },
+		async () => {
+			const result = await queryPostgres(sql, values);
+			return result.rows[0] || null;
+		},
+	);
 }
 
 module.exports = {

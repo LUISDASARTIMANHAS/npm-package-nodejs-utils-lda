@@ -3,6 +3,10 @@ const os = require("os");
 const path = require("path");
 const { parseLogLine, analyzeLogs } = require("./analytics.cjs");
 
+jest.mock("../router/exceptionAPI.cjs", () => ({
+	httpInternalServerError: jest.fn((res, msg) => res.status(500).send(msg)),
+}));
+
 describe("Logger Analytics", () => {
 	let tempDir;
 

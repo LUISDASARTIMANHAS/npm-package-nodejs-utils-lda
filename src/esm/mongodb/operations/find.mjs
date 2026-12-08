@@ -1,4 +1,5 @@
 import { getCollection } from "../collection.mjs";
+import { runMongoOperation } from "../logger.mjs";
 
 /**
  * Busca vários documentos.
@@ -15,9 +16,13 @@ export async function findDocuments(
 	query = {},
 	options = {},
 ) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.find(query, options).toArray();
+	return runMongoOperation(
+		{ operation: "findDocuments", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.find(query, options).toArray();
+		},
+	);
 }
 
 /**
@@ -35,7 +40,11 @@ export async function findOneDocument(
 	query = {},
 	options = {},
 ) {
-	const collection = await getCollection(databaseName, collectionName);
-
-	return collection.findOne(query, options);
+	return runMongoOperation(
+		{ operation: "findOneDocument", databaseName, collectionName },
+		async () => {
+			const collection = await getCollection(databaseName, collectionName);
+			return collection.findOne(query, options);
+		},
+	);
 }
