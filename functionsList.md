@@ -85,6 +85,26 @@ async function deleteOneDocument(databaseName, collectionName, filter);
 async function deleteManyDocuments(databaseName, collectionName, filter);
 async function aggregateDocuments(databaseName, collectionName, pipeline, options);
 function createRepository({ database, collection });
+
+// POSTGRESQL
+async function connectPostgres(connectionString, options);
+async function getPostgresPool();
+async function queryPostgres(text, params);
+async function withPostgresTransaction(callback);
+async function closePostgres();
+async function findRows(tableName, filter, options);
+async function findOneRow(tableName, filter, options);
+async function findRowById(tableName, id, idColumn);
+async function existsRow(tableName, filter);
+async function countRows(tableName, filter);
+async function insertRow(tableName, data);
+async function insertManyRows(tableName, data);
+async function updateOneRow(tableName, filter, data);
+async function updateRows(tableName, filter, data);
+async function upsertRow(tableName, data, conflictColumns);
+async function deleteOneRow(tableName, filter);
+async function deleteRows(tableName, filter);
+function createPostgresRepository({ table, schema, idColumn });
 ```
 
 # Discord Utils
@@ -94,3 +114,7 @@ function createRepository({ database, collection });
 # Mongo DB Utils
 
 [mongoUtils](./mongoUtils.md)
+
+# PostgreSQL Utils
+
+[postgresUtils](./postgresUtils.md)

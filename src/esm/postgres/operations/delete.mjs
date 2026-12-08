@@ -1,0 +1,34 @@
+import { queryPostgres } from "../connection.mjs";
+import { quoteIdentifier, buildWhereClause } from "../utils.mjs";
+
+/**
+ * Remove uma linha correspondente ao filtro.
+ *
+ * @param {string} tableName
+ * @param {object} filter
+ * @returns {Promise<object|null>}
+ */
+export async function deleteOneRow(tableName, filter) {
+	const quotedTable = quoteIdentifier(tableName);
+	const { clause, params } = buildWhereClause(filter);
+
+	const sql = `DELETE FROM ${quotedTable} WHERE ctid IN (SELECT ctid FROM ${quotedTable} ${clause} LIMIT 1) RETURNING *`;
+	const result = await queryPostgres(sql, params);
+	return result.rows[0] || null;
+}
+
+/**
+ * Remove várias linhas correspondentes ao filtro.
+ *
+ * @param {string} tableName
+ * @param {object} filter
+ * @returns {Promise<Array<object>>}
+ */
+export async function deleteRows(tableName, filter) {
+	const quotedTable = quoteIdentifier(tableName);
+	const { clause, params } = buildWhereClause(filter);
+
+	const sql = `DELETE FROM ${quotedTable} ${clause} RETURNING *`.trim();
+	const result = await queryPostgres(sql, params);
+	return result.rows;
+}

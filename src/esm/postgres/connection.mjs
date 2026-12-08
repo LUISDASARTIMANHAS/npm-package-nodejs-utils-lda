@@ -1,0 +1,130 @@
+import "dotenv/config";
+
+import pg from "pg";
+
+const { Pool } = pg;
+
+let pool = null;
+
+/**
+ * Conecta ao PostgreSQL reutilizando pool.
+ *
+ * @param {string} [connectionString]
+ * @param {import("pg").PoolConfig} [options={}]
+ * @returns {Promise<import("pg").Pool>}
+ */
+export async function connectPostgres(connectionString, options = {}) {
+	if (pool) {
+		return pool;
+	}
+
+	const uri =
+		connectionString ||
+		process.env.POSTGRES_CONNECTION_STRING ||
+		process.env.DATABASE_URL ||
+		process.env.CONNECTION_STRING;
+
+	if (!uri && !options.host) {
+		throw new Error(
+			"POSTGRES_CONNECTION_STRING, DATABASE_URL or CONNECTION_STRING not defined",
+		);
+	}
+
+	const newPool = new Pool({
+		...(uri ? { connectionString: uri } : {}),
+		max: 20,
+		idleTimeoutMillis: 30000,
+		connectionTimeoutMillis: 10000,
+		...options,
+	});
+
+	const client = await newPool.connect();
+
+	try {
+		await client.query("SELECT NOW()");
+	} finally {
+		client.release();
+	}
+
+	pool = newPool;
+	global.connection = pool;
+
+	console.log("PostgreSQL connected");
+
+	return pool;
+}
+
+/**
+ * Retorna o pool ativo ou conecta automaticamente.
+ *
+ * @returns {Promise<import("pg").Pool>}
+ */
+export async function getPostgresPool() {
+	if (pool) {
+		return pool;
+	}
+
+	return connectPostgres();
+}
+
+/**
+ * Executa uma query SQL parametrizada.
+ *
+ * @param {string} text
+ * @param {Array} [params=[]]
+ * @returns {Promise<import("pg").QueryResult>}
+ */
+export async function queryPostgres(text, params = []) {
+	if (!text || typeof text !== "string") {
+		throw new TypeError("SQL query text must be a non-empty string");
+	}
+
+	const activePool = await getPostgresPool();
+	return activePool.query(text, params);
+}
+
+/**
+ * Executa operações dentro de uma transação PostgreSQL.
+ *
+ * @template T
+ * @param {(client: import("pg").PoolClient) => Promise<T>} callback
+ * @returns {Promise<T>}
+ */
+export async function withPostgresTransaction(callback) {
+	if (typeof callback !== "function") {
+		throw new TypeError("Transaction callback must be a function");
+	}
+
+	const activePool = await getPostgresPool();
+	const client = await activePool.connect();
+
+	try {
+		await client.query("BEGIN");
+		const result = await callback(client);
+		await client.query("COMMIT");
+		return result;
+	} catch (error) {
+		await client.query("ROLLBACK");
+		throw error;
+	} finally {
+		client.release();
+	}
+}
+
+/**
+ * Fecha o pool de conexões PostgreSQL.
+ *
+ * @returns {Promise<void>}
+ */
+export async function closePostgres() {
+	if (!pool) return;
+
+	await pool.end();
+	pool = null;
+
+	if (global.connection) {
+		delete global.connection;
+	}
+
+	console.log("PostgreSQL disconnected");
+}

@@ -55,6 +55,9 @@ module.exports = {
   // MongoDB
   ...require("./mongodb/index.cjs"),
 
+  // PostgreSQL
+  ...require("./postgres/index.cjs"),
+
   // storage
   saveFile,
   saveBot,

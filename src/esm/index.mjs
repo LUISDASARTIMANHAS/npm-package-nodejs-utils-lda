@@ -48,6 +48,9 @@ export * from "./auth/otp.store.mjs";
 
 // MONGODB
 export * from "./mongodb/index.mjs";
+
+// POSTGRESQL
+export * from "./postgres/index.mjs";
 // ----------------------------
 // EXPORTAÇÃO DE MÓDULOS ÚNICOS
 // ----------------------------
