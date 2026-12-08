@@ -5,9 +5,7 @@ const { log, logRequest } = require("../../logger/index.cjs");
 const { checkConfigValue, getConfig } = require("../../configHelper.cjs");
 const LOGS_DIR = "requestLogger.log";
 
-checkConfigValue("requestLogger", {
-  enabled: true,
-});
+checkConfigValue("requestLogger");
 
 routerRequestLogger.all("/*name", async (req, res, next) => {
   const configs = getConfig();

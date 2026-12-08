@@ -18,14 +18,7 @@ const logPath = "authorization.txt";
 // Carregar variáveis de ambiente do arquivo .env
 dotenv.config();
 
-checkConfigValue("requireValidKeyRoutes", [
-  "/default/api",
-  "/api/auth",
-  "/api/discord",
-  "/api/mongodb",
-  "/api/users",
-  "/api/youtube",
-]);
+checkConfigValue("requireValidKeyRoutes");
 // configExist();
 // checkConfigIntegrity();
 // DEFAULT STATIC PUBLIC ITENS

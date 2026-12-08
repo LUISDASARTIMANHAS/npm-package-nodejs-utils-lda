@@ -7,7 +7,7 @@ import { log } from "../../logger/index.mjs";
 const logPath = "cache.txt";
 
 config();
-checkConfigValue("cacheDurationInMinutes", 30);
+checkConfigValue("cacheDurationInMinutes");
 
 /**
  * Middleware de cache HTTP.

@@ -1,6 +1,7 @@
 // configHelper.cjs
 const fs = require("fs");
 const { fwrite, fopen } = require("./autoFileSysModule.cjs");
+const defaultConfig = require("../default-config.json");
 
 function configExist() {
   if (!fs.existsSync("config.json")) {
@@ -44,6 +45,22 @@ function checkConfigValue(key, value) {
 
   if (keys.some((segment) => !segment || isUnsafeKeySegment(segment))) {
     throw new Error("[checkConfigValue] invalid or unsafe config key path");
+  }
+
+  let defaultValue = value;
+  if (arguments.length < 2) {
+    let currentDefault = defaultConfig;
+    for (const segment of keys) {
+      if (
+        !currentDefault ||
+        typeof currentDefault !== "object" ||
+        !Object.prototype.hasOwnProperty.call(currentDefault, segment)
+      ) {
+        throw new Error(`[checkConfigValue] no default configured for "${key}"`);
+      }
+      currentDefault = currentDefault[segment];
+    }
+    defaultValue = currentDefault;
   }
 
   const safeConfigs = Object.create(null);
@@ -94,7 +111,7 @@ function checkConfigValue(key, value) {
     !Object.prototype.hasOwnProperty.call(current, lastKey) ||
     current[lastKey] === undefined
   ) {
-    current[lastKey] = value;
+    current[lastKey] = defaultValue;
     saveConfig(safeConfigs);
   }
 }

@@ -4,9 +4,7 @@ import { discordLogs } from "../../discordUtils/discordSender.mjs";
 import { checkConfigValue, getConfig } from "../../configHelper.mjs";
 const routerDiscordRequestLogger = express.Router();
 
-checkConfigValue("discordRequestLogger", {
-  enabled: true,
-});
+checkConfigValue("discordRequestLogger");
 
 routerDiscordRequestLogger.use("/api", (req, res, next) => {
   const configs = getConfig();

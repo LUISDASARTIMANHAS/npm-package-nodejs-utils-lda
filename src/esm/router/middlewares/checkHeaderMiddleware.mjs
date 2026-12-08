@@ -18,14 +18,7 @@ const logPath = "authorization.txt";
 // Carregar variáveis de ambiente do arquivo .env
 config();
 
-checkConfigValue("requireValidKeyRoutes", [
-  "/default/api",
-  "/api/auth",
-  "/api/discord",
-  "/api/mongodb",
-  "/api/users",
-  "/api/youtube",
-]);
+checkConfigValue("requireValidKeyRoutes");
 // DEFAULT STATIC PUBLIC ITENS
 exposePublicFolder(routerCheckHeaderMiddleware);
 

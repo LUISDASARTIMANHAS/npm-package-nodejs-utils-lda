@@ -5,43 +5,11 @@ const { getConfig, checkConfigValue } = require("../../configHelper.cjs");
 const { httpForbidden } = require("../exceptionAPI.cjs");
 const logPath = "httpsFirewall.log";
 
-checkConfigValue("ORIGIN", [
-  "/^https://.+/",
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-]);
-checkConfigValue("METHODS", "GET,PUT,POST,DELETE");
-checkConfigValue("ALLOWED_HEADERS", [
-  "Content-Type",
-  "Access-Control-Allow-Origin",
-  "authorization",
-  "id",
-  "key",
-  "urlParams",
-  "cache-control",
-  "X-Disable-Cache",
-  "x-nonce",
-  "x-signature",
-  "x-timestamp",
-  "x-ip-info",
-]);
-checkConfigValue("ALLOWED_USER_AGENTS", [
-  "Mozilla",
-  "Chrome",
-  "Firefox",
-  "custom/1.0",
-  "Discordbot",
-  "iPhone OS",
-  "WordPress",
-]);
-
-checkConfigValue("BLOCKED_USER_AGENTS", [
-  "CensysInspect",
-  "Shodan",
-  "curl",
-  "python-requests",
-  "nmap",
-]);
+checkConfigValue("ORIGIN");
+checkConfigValue("METHODS");
+checkConfigValue("ALLOWED_HEADERS");
+checkConfigValue("ALLOWED_USER_AGENTS");
+checkConfigValue("BLOCKED_USER_AGENTS");
 
 async function httpsFirewall(req, res, next) {
   const userAgent = req.get("user-agent") || "";

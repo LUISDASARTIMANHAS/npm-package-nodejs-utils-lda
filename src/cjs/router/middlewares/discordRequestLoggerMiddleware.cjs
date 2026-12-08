@@ -4,9 +4,7 @@ const routerDiscordRequestLogger = express.Router();
 const { checkConfigValue, getConfig } = require("../../configHelper.cjs");
 const { discordLogs } = require("../../discordUtils/discordSender.cjs");
 
-checkConfigValue("discordRequestLogger", {
-  enabled: true,
-});
+checkConfigValue("discordRequestLogger");
 
 routerDiscordRequestLogger.use("/api", (req, res, next) => {
   const configs = getConfig();

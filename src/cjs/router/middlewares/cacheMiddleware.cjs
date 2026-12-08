@@ -7,7 +7,7 @@ const { log } = require("../../logger/index.cjs");
 const logPath = "cache.txt";
 
 dotenv.config();
-checkConfigValue("cacheDurationInMinutes", 30);
+checkConfigValue("cacheDurationInMinutes");
 
 /**
  * Middleware de cache HTTP.

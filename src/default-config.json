@@ -1,0 +1,61 @@
+{
+	"ALLOWED_USER_AGENTS": [
+		"Mozilla Firefox",
+		"Mozilla Chrome",
+		"Chrome",
+		"Firefox",
+		"PingobrasClient/1.0",
+		"Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+		"iPhone OS",
+		"WordPress"
+	],
+	"METHODS": "GET,HEAD,PUT,PATCH,POST,DELETE",
+	"ALLOWED_HEADERS": [
+		"Content-Type",
+		"Access-Control-Allow-Origin",
+		"authorization",
+		"id",
+		"key",
+		"urlParams",
+		"cache-control",
+		"X-Disable-Cache",
+		"x-nonce",
+		"x-signature",
+		"x-timestamp",
+		"x-ip-info"
+	],
+	"cacheDurationInMinutes": 30,
+	"BLOCKED_USER_AGENTS": [
+		"CensysInspect",
+		"Shodan",
+		"curl",
+		"python-requests",
+		"nmap",
+		"HeadlessChrome",
+		"Headless"
+	],
+	"requestLogger": {
+		"enabled": true
+	},
+	"userAgent": "BACKEND NODE SERVER",
+	"ORIGIN": [
+		"/^https://.+/",
+		"http://localhost:3000",
+		"http://127.0.0.1:3000",
+		"http://localhost"
+	],
+	"discordRequestLogger": {
+		"enabled": true
+	},
+	"requireValidKeyRoutes": [
+		"/default/api",
+		"/api/auth",
+		"/api/discord",
+		"/api/mongodb",
+		"/api/users",
+		"/api/youtube",
+		"/api/crt",
+		"/api/pingobras",
+		"/api/gst"
+	]
+}

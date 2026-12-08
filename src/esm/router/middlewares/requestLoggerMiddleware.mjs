@@ -7,9 +7,7 @@ const LOGS_DIR = "requestLogger.txt";
 // garante que config.json existe
 // configExist();
 // checkConfigIntegrity();
-checkConfigValue("requestLogger", {
-  enabled: true,
-});
+checkConfigValue("requestLogger");
 
 routerRequestLogger.all("/", async (req, res, next) => {
   const configs = getConfig();

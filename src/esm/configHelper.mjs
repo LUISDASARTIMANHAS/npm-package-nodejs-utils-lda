@@ -1,6 +1,9 @@
 // configHelper.mjs
 import fs from "fs";
 import { fopen, fwrite } from "./autoFileSysModule.mjs"; // certifique-se de que autoFileSysModule também seja mjs
+const defaultConfig = JSON.parse(
+  fs.readFileSync(new URL("../default-config.json", import.meta.url), "utf8"),
+);
 
 export function configExist() {
   if (!fs.existsSync("config.json")) {
@@ -49,6 +52,22 @@ export function checkConfigValue(key, value) {
     return;
   }
 
+  let defaultValue = value;
+  if (arguments.length < 2) {
+    let currentDefault = defaultConfig;
+    for (const segment of keys) {
+      if (
+        !currentDefault ||
+        typeof currentDefault !== "object" ||
+        !hasOwn(currentDefault, segment)
+      ) {
+        throw new Error(`[checkConfigValue] no default configured for "${key}"`);
+      }
+      currentDefault = currentDefault[segment];
+    }
+    defaultValue = currentDefault;
+  }
+
   let current = configs;
 
   // percorre até a última chave
@@ -81,7 +100,7 @@ export function checkConfigValue(key, value) {
 
   // só define se não existir como propriedade própria
   if (!hasOwn(current, lastKey)) {
-    current[lastKey] = value;
+    current[lastKey] = defaultValue;
     saveConfig(configs);
   }
 }
