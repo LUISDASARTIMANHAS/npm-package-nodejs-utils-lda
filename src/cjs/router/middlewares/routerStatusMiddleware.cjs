@@ -2,7 +2,9 @@ const express = require("express");
 const { landingPage, sanitizeNetworkInterfaces } = require("../../utils.cjs");
 const { log } = require("../../logger/index.cjs");
 const { sendAPIError } = require("../exceptionAPI.cjs");
+const { getUnixTimestampMs } = require("../../dateUtils.cjs");
 const os = require("os");
+const { getUnixTimestamp } = require("../../../esm/dateUtils.mjs");
 const routerStatusDash = express.Router();
 
 routerStatusDash.get("/", (req, res) => {
@@ -17,7 +19,8 @@ routerStatusDash.get("/status", (req, res) => {
     res.json({
       uptime: process.uptime(),
       message: "OK",
-      timestamp: Date.now(),
+      timestamp: getUnixTimestampMs(),
+      timestampSeconds: getUnixTimestamp(),
       cpuUsage: os.loadavg(),
       memoryUsage: process.memoryUsage(),
       platform: os.platform(),

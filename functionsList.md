@@ -30,6 +30,8 @@ function getRandomBin(max);
 function getRandomHex(max);
 function generateToken();
 function getCurrentDate();
+function getUnixTimestamp();
+function getUnixTimestampMs();
 function getCurrentISOString();
 function formatCurrentDate(locale, options);
 function validadeApiKey(req,res,key);

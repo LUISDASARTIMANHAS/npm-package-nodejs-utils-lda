@@ -24,6 +24,7 @@ import {
 
 import { replyInteraction } from "../interactionResponses.mjs";
 import { fopen, fwrite } from "../../autoFileSysModule.mjs";
+import { getUnixTimestamp } from "../../dateUtils.mjs";
 
 const UPDATE_INTERVAL = 120_000;
 const DATA_FILE = join(process.cwd(), "data", "monitor-panels.json");
@@ -200,7 +201,7 @@ function createMonitorEmbed(bot) {
     "📡 Monitoramento do Bot",
     [
       `**Estado:** ${ready ? "🟢 Conectado" : "🔴 Desconectado"}`,
-      `**Última atualização:** <t:${Math.floor(Date.now() / 1000)}:T>`,
+      `**Última atualização:** <t:${getUnixTimestamp()}:T>`,
     ].join("\n"),
     ready ? 0x00aeff : 0xe74c3c,
     "Monitor",

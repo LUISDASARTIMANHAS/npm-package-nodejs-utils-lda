@@ -3,6 +3,7 @@ import { landingPage, sanitizeNetworkInterfaces } from "../../utils.mjs";
 import { log } from "../../logger/index.mjs";
 import { networkInterfaces, loadavg, platform as _platform, cpus, totalmem, freemem } from "os";
 import { httpServiceUnavailable } from "../exceptionAPI.mjs";
+import { getUnixTimestampMs } from "../../dateUtils.mjs";
 const routerStatusDash = Router();
 
 routerStatusDash.get("/", (req, res) => {
@@ -17,7 +18,7 @@ routerStatusDash.get("/status", (req, res) => {
     res.json({
       uptime: process.uptime(),
       message: "OK",
-      timestamp: Date.now(),
+      timestamp: getUnixTimestampMs(),
       cpuUsage: loadavg(),
       memoryUsage: process.memoryUsage(),
       platform: _platform(),

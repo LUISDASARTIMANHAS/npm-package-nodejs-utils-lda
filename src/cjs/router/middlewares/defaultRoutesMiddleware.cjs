@@ -68,7 +68,10 @@ function registerDefaultRoutes(app) {
     const now = getCurrentDate();
 
     res.json({
-      timestamp: now.getTime(),
+      timestampISOString: getCurrentDate().toISOString(),
+      timestamp: getUnixTimestampMs(),
+      timestampSeconds: getUnixTimestamp(),
+      timestampNow: now.getTime(),
       iso: now.toISOString(),
       locale: now.toLocaleString(),
     });

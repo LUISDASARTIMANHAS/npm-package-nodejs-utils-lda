@@ -1,10 +1,6 @@
-import { Router } from "express";
-import { join } from "path";
-import { promises } from "fs";
 import { httpForbidden, httpInternalServerError } from "../exceptionAPI.mjs";
 import { fopen } from "../../autoFileSysModule.mjs";
-import { getCurrentDate } from "../../dateUtils.mjs";
-const routerDefault = Router();
+import { getCurrentDate, getUnixTimestamp, getUnixTimestampMs } from "../../dateUtils.mjs";
 const LOGS_DIR = "logs";
 
 function registerDefaultRoutes(app) {
@@ -36,7 +32,9 @@ function registerDefaultRoutes(app) {
   app.get("/health", (req, res) => {
     res.json({
       status: "UP",
-      timestamp: getCurrentDate().toISOString(),
+      timestampISOString: getCurrentDate().toISOString(),
+      timestamp: getUnixTimestampMs(),
+      timestampSeconds: getUnixTimestamp()
     });
   });
 
@@ -68,7 +66,10 @@ function registerDefaultRoutes(app) {
     const now = getCurrentDate();
 
     res.json({
-      timestamp: now.getTime(),
+      timestampISOString: getCurrentDate().toISOString(),
+      timestamp: getUnixTimestampMs(),
+      timestampSeconds: getUnixTimestamp(),
+      timestampNow: now.getTime(),
       iso: now.toISOString(),
       locale: now.toLocaleString(),
     });
