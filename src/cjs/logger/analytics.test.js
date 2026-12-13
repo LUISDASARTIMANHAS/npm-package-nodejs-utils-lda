@@ -148,7 +148,12 @@ describe("Logger Analytics", () => {
 
 			const htmlRes = await invokeRoute("get", "/");
 			expect(htmlRes.statusCode).toBe(200);
-			expect(htmlRes.body).toContain("Logs Analytics Dashboard");
+			const dashboardHtml = fs.readFileSync(htmlRes.sentFile, "utf8");
+			expect(dashboardHtml).toContain("Logs Analytics Dashboard");
+			expect(dashboardHtml).toContain("/public/css/logs-dashboard.css");
+			expect(dashboardHtml).toContain("/public/js/logs-dashboard.js");
+			expect(fs.existsSync(path.resolve(__dirname, "../../public/css/logs-dashboard.css"))).toBe(true);
+			expect(fs.existsSync(path.resolve(__dirname, "../../public/js/logs-dashboard.js"))).toBe(true);
 
 			const apiRes = await invokeRoute("get", "/api/analytics");
 			expect(apiRes.statusCode).toBe(200);

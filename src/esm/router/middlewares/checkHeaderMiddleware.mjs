@@ -1,11 +1,9 @@
 import { Router } from "express";
 const routerCheckHeaderMiddleware = Router();
 import {
-  forbidden,
   validadeApiKey,
   SanitizeXSS,
   exposePublicFolder,
-  exposeLogsFolder,
 } from "../../utils.mjs";
 import { env } from "process";
 import { config } from "dotenv";
@@ -46,7 +44,7 @@ routerCheckHeaderMiddleware.all("/*name", (req, res, next) => {
   // Combinar chaves padrão e do .env filtradas
   const keys = getKeys();
   if (requireValidKeyRoutesPresent) {
-    return validadeApiKey(req, res, keys);
+    return validadeApiKey(req, res, next, keys);
   } else {
     log("-------------------------", logPath);
     log(`SYSTEM <CHECK> <GET>: ${req.url}`, logPath);

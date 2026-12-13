@@ -3,20 +3,20 @@ const path = require("path");
 const fs = require("fs");
 const { httpInternalServerError } = require("../router/exceptionAPI.cjs");
 const { analyzeLogs } = require("../logger/analytics.cjs");
-const { renderLogsAnalyticsDashboard } = require("./logsDashboardTemplate.cjs");
 
 const routerLogsDash = express.Router();
 const LOGS_DIR = "logs";
+const DASHBOARD_PATH = path.resolve(__dirname, "..", "..", "public", "pages", "logs-dashboard.html");
 
 /**
  * Renderiza o Dashboard de Analytics de Logs (/logs e /logs/analytics)
  */
 routerLogsDash.get("/", (req, res) => {
-	res.status(200).send(renderLogsAnalyticsDashboard());
+	res.status(200).sendFile(DASHBOARD_PATH);
 });
 
 routerLogsDash.get("/analytics", (req, res) => {
-	res.status(200).send(renderLogsAnalyticsDashboard());
+	res.status(200).sendFile(DASHBOARD_PATH);
 });
 
 /**

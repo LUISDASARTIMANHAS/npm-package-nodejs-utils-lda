@@ -106,7 +106,7 @@ function SanitizeXSS(object) {
   }
 }
 
-function validadeApiKey(req, res, key) {
+function validadeApiKey(req, res,next, key) {
   const keyHeader = req.headers["authorization"];
   const authApi = keyHeader && key.includes(keyHeader);
 
@@ -117,6 +117,7 @@ function validadeApiKey(req, res, key) {
       { header: "authorization is Invalid key for this API" },
     );
   }
+  next();
 }
 
 function conversorSimEnao(value) {

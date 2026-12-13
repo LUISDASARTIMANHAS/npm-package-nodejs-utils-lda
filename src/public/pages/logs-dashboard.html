@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Logs Analytics Dashboard</title>
+  <link rel="stylesheet" href="/public/css/logs-dashboard.css">
+  <script src="/public/js/logs-dashboard.js" defer></script>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Logs Analytics Dashboard <span class="badge">LDA Utils</span></h1>
+      <div class="actions">
+        <label class="auto-refresh">
+          <input type="checkbox" id="autoRefresh" checked>
+          Auto-atualizar (10s)
+        </label>
+        <button class="primary" id="refreshBtn" type="button">Atualizar</button>
+        <a class="status-link" href="/status">/status</a>
+      </div>
+    </header>
+
+    <section class="kpis" aria-label="Resumo dos logs">
+      <div class="card">
+        <div class="kpi-label">Total de Logs</div>
+        <div class="kpi-value" id="kpiTotal">-</div>
+        <div class="kpi-sub" id="kpiRange">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Erros</div>
+        <div class="kpi-value value-error" id="kpiErrors">-</div>
+        <div class="kpi-sub" id="kpiErrorRate">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Info / Warn</div>
+        <div class="kpi-value value-info" id="kpiInfo">-</div>
+        <div class="kpi-sub" id="kpiWarn">-</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Arquivos de Log</div>
+        <div class="kpi-value" id="kpiFiles">-</div>
+        <div class="kpi-sub" id="kpiSize">-</div>
+      </div>
+    </section>
+
+    <section class="filters" aria-label="Filtros de logs">
+      <label class="visually-hidden" for="filterFile">Arquivo</label>
+      <select id="filterFile"><option value="">Todos os arquivos</option></select>
+      <label class="visually-hidden" for="filterLevel">Nível do log</label>
+      <select id="filterLevel">
+        <option value="">Todos os níveis</option>
+        <option value="info">info</option>
+        <option value="error">error</option>
+        <option value="warn">warn</option>
+        <option value="unknown">unknown</option>
+      </select>
+      <label class="visually-hidden" for="filterTag">Tag ou função</label>
+      <input type="text" id="filterTag" placeholder="Tag / função (ex: SYSTEM)">
+      <label class="visually-hidden" for="filterSearch">Buscar mensagens ou rotas</label>
+      <input type="text" id="filterSearch" placeholder="Buscar mensagem ou rota...">
+      <button id="clearFiltersBtn" type="button">Limpar</button>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Volume por Hora (Azul: Total | Vermelho: Erros)</h2>
+        <div id="timelineBox" class="timeline"></div>
+      </div>
+      <div class="card">
+        <h2>Top Funções / Tags</h2>
+        <div id="topTagsBox"></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Arquivos na Pasta /logs</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Arquivo</th><th>Linhas</th><th>Erros</th><th>Tamanho</th><th>Ação</th></tr>
+            </thead>
+            <tbody id="filesBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Top Rotas HTTP</h2>
+        <div id="topRoutesBox"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Logs Recentes (últimos 100 filtrados)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Horário</th><th>Nível</th><th>Tag</th><th>Arquivo</th><th>Mensagem</th></tr>
+          </thead>
+          <tbody id="logsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

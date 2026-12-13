@@ -1,23 +1,24 @@
 import { Router } from "express";
+import { fileURLToPath } from "url";
 import { resolve, sep } from "path";
 import { existsSync } from "fs";
 import { httpForbidden, httpInternalServerError, httpNotFound } from "../exceptionAPI.mjs";
 import { exposeLogsFolder } from "../../utils.mjs";
 import { analyzeLogs } from "../../logger/analytics.mjs";
-import { renderLogsAnalyticsDashboard } from "../logsDashboardTemplate.mjs";
 
 const routerLogsDash = Router();
 const LOGS_DIR = "logs";
+const DASHBOARD_PATH = fileURLToPath(new URL("../../../public/pages/logs-dashboard.html", import.meta.url));
 
 /**
  * Renderiza o Dashboard de Analytics de Logs (/logs e /logs/analytics)
  */
 routerLogsDash.get("/", (req, res) => {
-	res.status(200).send(renderLogsAnalyticsDashboard());
+	res.status(200).sendFile(DASHBOARD_PATH);
 });
 
 routerLogsDash.get("/analytics", (req, res) => {
-	res.status(200).send(renderLogsAnalyticsDashboard());
+	res.status(200).sendFile(DASHBOARD_PATH);
 });
 
 /**

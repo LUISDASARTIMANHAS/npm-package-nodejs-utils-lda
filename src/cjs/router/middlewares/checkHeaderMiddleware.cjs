@@ -1,11 +1,9 @@
 const express = require("express");
 const routerCheckHeaderMiddleware = express.Router();
 const {
-  forbidden,
   validadeApiKey,
   SanitizeXSS,
   exposePublicFolder,
-  exposeLogsFolder,
 } = require("../../utils.cjs");
 const { env } = require("process");
 const dotenv = require("dotenv");
@@ -19,11 +17,9 @@ const logPath = "authorization.txt";
 dotenv.config();
 
 checkConfigValue("requireValidKeyRoutes");
-// configExist();
-// checkConfigIntegrity();
+
 // DEFAULT STATIC PUBLIC ITENS
 exposePublicFolder(routerCheckHeaderMiddleware);
-// exposeLogsFolder(routerCheckHeaderMiddleware);
 
 routerCheckHeaderMiddleware.all("/api/*name", (req, res, next) => {
   if (!req.headers["authorization"]) {
@@ -49,7 +45,7 @@ routerCheckHeaderMiddleware.all("/*name", (req, res, next) => {
   // Combinar chaves padrão e do .env filtradas
   const keys = getKeys();
   if (requireValidKeyRoutesPresent) {
-    return validadeApiKey(req, res, keys);
+    return validadeApiKey(req, res, next, keys);
   } else {
     log("-------------------------", logPath);
     log(`SYSTEM <CHECK> <GET>: ${req.url}`, logPath);

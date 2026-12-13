@@ -34,7 +34,7 @@ function getUnixTimestamp();
 function getUnixTimestampMs();
 function getCurrentISOString();
 function formatCurrentDate(locale, options);
-function validadeApiKey(req,res,key);
+function validadeApiKey(req, res, next, key);
 function forbidden(res);
 function unauthorized(res);
 function notfound(res);
