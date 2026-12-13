@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { log, logError } from "../logger/index.mjs";
+import { getCurrentDate } from "../dateUtils.mjs";
+import { httpUnauthorized } from "../router/exceptionAPI.mjs";
 const routerAntiReplyMiddleware = Router();
 const logPath = "securityAntiReply.log";
 
@@ -59,7 +61,7 @@ function antiReplayHandler(req, res, next) {
     });
   }
 
-  if (isNaN(timestamp)) {
+  if (!Number.isFinite(timestamp)) {
     return res.status(400).json({
       error: "x-timestamp inválido.",
     });
@@ -67,18 +69,30 @@ function antiReplayHandler(req, res, next) {
 
   /* ===== 2. Validação de tempo ===== */
 
-  const now = Date.now();
-  const diff = Math.abs(now - timestamp);
+  const serverDate = getCurrentDate();
+  const timestampMs = serverDate.getTime();
+  const offsetMs = timestampMs - timestamp;
+  const diff = Math.abs(offsetMs);
 
   if (diff > TIME_LIMIT_MS) {
+    const direction =
+      offsetMs > 0 ? "cliente_atrasado" : "cliente_adiantado";
+    const timestampSeconds = Math.floor(timestampMs / 1000);
+    const details = {
+      direction,
+      differenceMs: diff,
+      limitMs: TIME_LIMIT_MS,
+      receivedTimestampMs: timestamp,
+      timestampISOString: serverDate.toISOString(),
+      timestampMs,
+      timestampSeconds,
+    };
+
     log(
-      `[ANTI-REPLAY WARN] Timestamp inválido (${diff}ms). Origem: ${originIP} em ${originUrl}`
+      `[ANTI-REPLAY WARN] Timestamp ${direction} (${diff}ms). Origem: ${originIP} em ${originUrl}`
     );
 
-    return res.status(401).json({
-      error: "Timestamp expirado.",
-      details: `Diferença de ${diff}ms (limite ${TIME_LIMIT_MS}ms)`,
-    });
+    return httpUnauthorized(res, "Timestamp expirado.", details);
   }
 
   /* ===== 3. Replay attack ===== */
