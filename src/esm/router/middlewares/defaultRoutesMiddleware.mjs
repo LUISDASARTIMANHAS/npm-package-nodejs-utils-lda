@@ -33,7 +33,7 @@ function registerDefaultRoutes(app) {
     res.json({
       status: "UP",
       timestampISOString: getCurrentDate().toISOString(),
-      timestamp: getUnixTimestampMs(),
+      timestampMs: getUnixTimestampMs(),
       timestampSeconds: getUnixTimestamp()
     });
   });
@@ -67,7 +67,7 @@ function registerDefaultRoutes(app) {
 
     res.json({
       timestampISOString: getCurrentDate().toISOString(),
-      timestamp: getUnixTimestampMs(),
+      timestampMs: getUnixTimestampMs(),
       timestampSeconds: getUnixTimestamp(),
       timestampNow: now.getTime(),
       iso: now.toISOString(),

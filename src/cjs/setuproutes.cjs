@@ -1,13 +1,8 @@
 const express = require("express");
-const { getCurrentDate } = require("./dateUtils.cjs");
+const { getCurrentDate, getUnixTimestamp, getUnixTimestampMs } = require("./dateUtils.cjs");
 
 function setupRoutes(req, res, next) {
   const router = express.Router();
-
-  // Rota de status
-  router.get("/status", (req, res) => {
-    res.json({ status: "OK", timestamp: getCurrentDate() });
-  });
 
   // Rota de debug
   router.get("/debug", (req, res) => {

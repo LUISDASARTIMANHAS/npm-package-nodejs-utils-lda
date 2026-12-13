@@ -3,7 +3,7 @@ const path = require("path");
 const fs = require("fs");
 const { httpInternalServerError } = require("../exceptionAPI.cjs");
 const { fopen } = require("../../autoFileSysModule.cjs");
-const { getCurrentDate } = require("../../dateUtils.cjs");
+const { getCurrentDate, getUnixTimestampMs, getUnixTimestamp } = require("../../dateUtils.cjs");
 const routerDefault = express.Router();
 const LOGS_DIR = "logs";
 
@@ -36,7 +36,9 @@ function registerDefaultRoutes(app) {
   app.get("/health", (req, res) => {
     res.json({
       status: "UP",
-      timestamp: getCurrentDate().toISOString(),
+      timestampISOString: getCurrentDate().toISOString(),
+      timestampMs: getUnixTimestampMs(),
+      timestampSeconds: getUnixTimestamp(),
     });
   });
 
@@ -69,7 +71,7 @@ function registerDefaultRoutes(app) {
 
     res.json({
       timestampISOString: getCurrentDate().toISOString(),
-      timestamp: getUnixTimestampMs(),
+      timestampMs: getUnixTimestampMs(),
       timestampSeconds: getUnixTimestamp(),
       timestampNow: now.getTime(),
       iso: now.toISOString(),
