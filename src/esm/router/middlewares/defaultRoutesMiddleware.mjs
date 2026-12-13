@@ -3,6 +3,7 @@ import { join } from "path";
 import { promises } from "fs";
 import { httpForbidden, httpInternalServerError } from "../exceptionAPI.mjs";
 import { fopen } from "../../autoFileSysModule.mjs";
+import { getCurrentDate } from "../../dateUtils.mjs";
 const routerDefault = Router();
 const LOGS_DIR = "logs";
 
@@ -35,7 +36,7 @@ function registerDefaultRoutes(app) {
   app.get("/health", (req, res) => {
     res.json({
       status: "UP",
-      timestamp: new Date().toISOString(),
+      timestamp: getCurrentDate().toISOString(),
     });
   });
 
@@ -64,7 +65,7 @@ function registerDefaultRoutes(app) {
   });
 
   app.get("/time", (req, res) => {
-    const now = new Date();
+    const now = getCurrentDate();
 
     res.json({
       timestamp: now.getTime(),

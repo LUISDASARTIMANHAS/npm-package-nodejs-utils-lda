@@ -3,6 +3,7 @@ import path from "path";
 import multer from "multer";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
+import { getCurrentDate } from "../dateUtils.mjs";
 
 /**
  * Necessário para substituir __dirname em ESM
@@ -19,7 +20,7 @@ const __dirname = path.dirname(__filename);
 export function createDiskStorage(baseDir, useHashName = true) {
 	return multer.diskStorage({
 		destination: (req, file, cb) => {
-			const now = new Date();
+			const now = getCurrentDate();
 
 			const uploadDir = path.resolve(
 				__dirname,

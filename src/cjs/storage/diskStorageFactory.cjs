@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
 const crypto = require("crypto");
+const { getCurrentDate } = require("../dateUtils.cjs");
 
 /**
  * Cria um storage configurável
@@ -12,7 +13,7 @@ const crypto = require("crypto");
 function createDiskStorage(baseDir, useHashName = true) {
 	return multer.diskStorage({
 		destination: (req, file, cb) => {
-			const today = new Date();
+			const today = getCurrentDate();
 			const dir = path.resolve(
 				baseDir,
 				`${today.getFullYear()}/${today.getMonth() + 1}/${today.getDate()}`

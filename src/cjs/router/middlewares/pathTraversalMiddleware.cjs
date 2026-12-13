@@ -3,6 +3,7 @@
 const express = require("express");
 const path = require("path");
 const { getClientIp } = require("../../utils.cjs");
+const { getCurrentISOString } = require("../../dateUtils.cjs");
 const { httpBadRequest, httpForbidden } = require("../exceptionAPI.cjs");
 
 const routerPathTraversal = express.Router();
@@ -60,7 +61,7 @@ function logPathTraversalAttempt(req, requestedPath, safeDir, reason) {
 
   console.warn("\n[SECURITY] Path Traversal detectado!");
 
-  console.warn(`[SECURITY] Data: ${new Date().toISOString()}`);
+  console.warn(`[SECURITY] Data: ${getCurrentISOString()}`);
 
   console.warn(`[SECURITY] IP: ${ip}`);
 

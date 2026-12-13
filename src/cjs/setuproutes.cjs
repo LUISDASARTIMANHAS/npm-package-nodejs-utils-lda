@@ -1,16 +1,17 @@
 const express = require("express");
+const { getCurrentDate } = require("./dateUtils.cjs");
 
 function setupRoutes(req, res, next) {
   const router = express.Router();
 
   // Rota de status
   router.get("/status", (req, res) => {
-    res.json({ status: "OK", timestamp: new Date() });
+    res.json({ status: "OK", timestamp: getCurrentDate() });
   });
 
   // Rota de debug
   router.get("/debug", (req, res) => {
-    res.json({ message: "Debug Information", timestamp: new Date() });
+    res.json({ message: "Debug Information", timestamp: getCurrentDate() });
   });
 
   // Rota blackhole para lidar com muitas requisições

@@ -48,6 +48,7 @@ module.exports = {
 
   // Utils
   ...require("./utils.cjs"),
+  ...require("./dateUtils.cjs"),
 
   // User system
   ...require("./userSystem/index.cjs"),

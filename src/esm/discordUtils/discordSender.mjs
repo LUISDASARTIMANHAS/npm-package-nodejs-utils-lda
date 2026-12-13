@@ -6,8 +6,6 @@ import { setEmbed } from "./discordEmbed.mjs";
 
 export function discordLogs(title, mensagem, footerText) {
   const configs = getConfig().discordLogs
-  const date = new Date();
-  const ano = date.getFullYear();
   const webhookUrl = process.env.DISCORD_LOGS_WEBHOOK_URL;
   const preSet = {
     content: "",

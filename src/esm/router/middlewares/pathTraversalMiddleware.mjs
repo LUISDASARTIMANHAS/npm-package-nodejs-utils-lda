@@ -3,6 +3,7 @@
 import express from "express";
 import path from "node:path";
 import { getClientIp } from "../../utils.mjs";
+import { getCurrentISOString } from "../../dateUtils.mjs";
 import { httpBadRequest, httpForbidden } from "../exceptionAPI.mjs";
 
 const routerPathTraversal = express.Router();
@@ -61,7 +62,7 @@ function logPathTraversalAttempt(req, requestedPath, safeDir, reason) {
 
 	console.warn("\n[SECURITY] Path Traversal detectado!");
 
-	console.warn(`[SECURITY] Data: ${new Date().toISOString()}`);
+	console.warn(`[SECURITY] Data: ${getCurrentISOString()}`);
 
 	console.warn(`[SECURITY] IP: ${ip}`);
 
@@ -112,7 +113,7 @@ function createPathTraversalMiddleware({
 		if (typeof userInput !== "string" || userInput.length === 0) {
 			console.warn("\n[SECURITY] Parâmetro de arquivo inválido.");
 
-			console.warn(`[SECURITY] Data: ${new Date().toISOString()}`);
+			console.warn(`[SECURITY] Data: ${getCurrentISOString()}`);
 
 			console.warn(`[SECURITY] IP: ${getClientIp(req)}`);
 

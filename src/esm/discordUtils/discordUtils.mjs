@@ -5,6 +5,7 @@
 import { REST } from "@discordjs/rest";
 import { ActivityType, Routes } from "discord.js";
 import os from "node:os";
+import { getCurrentDate } from "../dateUtils.mjs";
 
 import { isDM } from "./interactionGetters.mjs";
 import { replyInteraction } from "./interactionResponses.mjs";
@@ -296,7 +297,7 @@ export function changeStatus(bot) {
     "${usersCount} users!",
     "${description} - ${ano}",
   ]);
-  const date = new Date();
+  const date = getCurrentDate();
   const ano = date.getFullYear();
   const guildsCount = getGuildsCount(bot);
   const channelsCount = getChannelsCount(bot);

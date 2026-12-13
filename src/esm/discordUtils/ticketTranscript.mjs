@@ -5,6 +5,7 @@ import { existsSync, mkdirSync } from "node:fs";
 
 import path from "node:path";
 import { fwrite } from "../autoFileSysModule.mjs";
+import { formatCurrentDate } from "../dateUtils.mjs";
 
 function escapeHtml(value) {
 	return String(value ?? "")
@@ -68,7 +69,7 @@ export async function createTicketTranscript(
 			(a, b) => a.createdTimestamp - b.createdTimestamp,
 		);
 
-		const closedAt = new Date().toLocaleString("pt-BR");
+		const closedAt = formatCurrentDate("pt-BR");
 		const creator = channel.name || "ticket";
 
 		const header = [

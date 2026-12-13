@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { fopen, fwrite } from "../autoFileSysModule.mjs";
+import { getCurrentISOString } from "../dateUtils.mjs";
 
 /**
  * Garante que o diretório exista
@@ -63,7 +64,7 @@ export function baseLog({
 	const filepath = path.join(logsDir, filename);
 
 	const normalized = normalizeMessage(message, maxLength);
-	const finalMessage = `\t[${new Date().toISOString()}] [npm-package-nodejs-utils-lda] [${level}] ${normalized}`;
+	const finalMessage = `\t[${getCurrentISOString()}] [npm-package-nodejs-utils-lda] [${level}] ${normalized}`;
 
 	writeLogFile(filepath, finalMessage);
 	consoleFn(finalMessage);

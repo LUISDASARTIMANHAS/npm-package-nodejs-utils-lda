@@ -11,6 +11,7 @@ import {
   ActionRowBuilder,
   MessageFlags,
 } from "discord.js";
+import { getCurrentDate } from "../../dateUtils.mjs";
 
 import {
   checkConfigValue,
@@ -149,7 +150,7 @@ export function createContainer(options = {}) {
 
   const config = getConfig();
   const configs = config?.discordLogs ?? {};
-  const year = new Date().getFullYear();
+  const year = getCurrentDate().getFullYear();
 
   const container = new ContainerBuilder().setAccentColor(
     parseColor(colorHex ?? configs.color),

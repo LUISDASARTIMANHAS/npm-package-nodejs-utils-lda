@@ -9,6 +9,7 @@ import {
 } from "./interactionGetters.mjs";
 import { verifyBotPermission } from "./permissionValidators.mjs";
 import { log, logError } from "../logger/index.mjs";
+import { formatCurrentDate } from "../dateUtils.mjs";
 
 /**
  * @typedef {{
@@ -198,7 +199,7 @@ export function formatTicketChannelTopic(ticketType, userTag) {
   const safeType = String(ticketType || DEFAULT_TICKET_TYPE).toUpperCase();
   const safeUserTag = String(userTag || "usuário");
 
-  return `[${safeType}] Ticket de ${safeUserTag} • Aberto em ${new Date().toLocaleString("pt-BR")}`;
+  return `[${safeType}] Ticket de ${safeUserTag} • Aberto em ${formatCurrentDate("pt-BR")}`;
 }
 
 /**

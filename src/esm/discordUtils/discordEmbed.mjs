@@ -1,5 +1,6 @@
 // @ts-check
 import { checkConfigValue, configExist, getConfig } from "../configHelper.mjs";
+import { getCurrentDate } from "../dateUtils.mjs";
 configExist();
 
 export function setEmbed(
@@ -10,7 +11,7 @@ export function setEmbed(
   footerURL,
   fields,
 ) {
-  const date = new Date();
+  const date = getCurrentDate();
   const ano = date.getFullYear();
   const configs = getConfig().discordLogs;
   const embed = {

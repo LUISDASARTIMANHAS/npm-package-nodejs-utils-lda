@@ -4,10 +4,11 @@ const {
   configExist,
   getConfig,
 } = require("../configHelper.cjs");
+const { getCurrentDate } = require("../dateUtils.cjs");
 configExist();
 
 function setEmbed(title, description, colorHex, footerText, footerURL,fields) {
-  const date = new Date();
+  const date = getCurrentDate();
   const ano = date.getFullYear();
   const configs = getConfig().discordLogs;
   const embed = {

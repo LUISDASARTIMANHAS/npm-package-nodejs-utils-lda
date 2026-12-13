@@ -23,6 +23,7 @@ export * from "./router/router.mjs";
 
 // Utils
 export * from "./utils.mjs";
+export * from "./dateUtils.mjs";
 
 // User System
 export * from "./userSystem/index.mjs";

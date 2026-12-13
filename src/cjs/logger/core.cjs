@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { getCurrentISOString } = require("../dateUtils.cjs");
 
 /**
  * Garante que o diretório exista
@@ -62,7 +63,7 @@ function baseLog({
   const filepath = path.join(logsDir, filename);
 
   const normalized = normalizeMessage(message, maxLength);
-  const finalMessage = `\t[${new Date().toISOString()}] [npm-package-nodejs-utils-lda] [${level}] ${normalized}`;
+  const finalMessage = `\t[${getCurrentISOString()}] [npm-package-nodejs-utils-lda] [${level}] ${normalized}`;
 
   writeLogFile(filepath, finalMessage);
   consoleFn(finalMessage);
