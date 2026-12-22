@@ -478,3 +478,35 @@ console.log(user.apiToken); // Automatically registered in data/key.bin
 const extraKey = issueUserApiKey(user.id, { label: "cli-token" });
 revokeApiKey(extraKey.id);
 ```
+
+### Integrating with a Custom Account Service
+
+If your application has its own account creation logic (instead of `userSystem`), call `registerApiKey` right after creating the account so the token is saved in `data/key.bin` and immediately recognized by `checkHeaderMiddleware`:
+
+```js
+import { registerApiKey } from "npm-package-nodejs-utils-lda";
+
+export const createAccountRecord = (accounts, input = {}, isAdmin = false) => {
+  // ... generate accountId, username, apiKey, keyHash, etc.
+
+  registerApiKey({
+    key: apiKey, // registers your generated token directly in data/key.bin
+    userId: accountId,
+    label: `account:${username}`,
+    // Optional: restrict routes for non-admin accounts
+    allowedRoutes: isAdmin ? null : ["/api/account/*", "/api/orders/*"],
+    metadata: { username, isAdmin },
+  });
+
+  return { account, apiKey };
+};
+```
+
+In protected routes, `validadeApiKey` / `checkHeaderMiddleware` automatically attaches the matched key metadata to `req.apiKey`:
+
+```js
+app.get("/api/account/me", (req, res) => {
+  // req.apiKey = { id, userId, label, allowedRoutes, metadata }
+  res.json({ accountId: req.apiKey?.userId, metadata: req.apiKey?.metadata });
+});
+```
