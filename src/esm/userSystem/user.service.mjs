@@ -12,6 +12,10 @@ import {
 
 import { defaultUserSchema } from "./user.types.mjs";
 import { SYSTEM_ROLES } from "./roles.mjs";
+import {
+	registerApiKey,
+	setUserApiKeysActive,
+} from "../security/apiKeyStore.mjs";
 
 initDatabase();
 
@@ -47,10 +51,16 @@ export function createUser(data) {
 	}
 
 	const now = Date.now();
+	const {
+		autoCreateApiKey = true,
+		apiToken,
+		apiKeyOptions,
+		...userData
+	} = data;
 
 	const user = {
 		...defaultUserSchema,
-		...data,
+		...userData,
 		id: crypto.randomUUID(),
 		createdAt: now,
 		updatedAt: now,
@@ -59,6 +69,22 @@ export function createUser(data) {
 	users.push(user);
 
 	writeUsers(users);
+
+	if (autoCreateApiKey !== false) {
+		const keyRecord = registerApiKey({
+			userId: user.id,
+			label: `user:${user.username}`,
+			...(apiToken ? { key: apiToken } : {}),
+			...(apiKeyOptions && typeof apiKeyOptions === "object"
+				? apiKeyOptions
+				: {}),
+		});
+
+		return {
+			...user,
+			apiToken: keyRecord.key,
+		};
+	}
 
 	return user;
 }
@@ -166,10 +192,12 @@ export function updateUser(id, updates) {
  * @param {string} id
  */
 export function deleteUser(id) {
-	return updateUser(id, {
+	const user = updateUser(id, {
 		deleted: true,
 		ativo: false,
 	});
+	setUserApiKeysActive(id, false);
+	return user;
 }
 
 /**
@@ -177,9 +205,11 @@ export function deleteUser(id) {
  * @param {string} id
  */
 export function disableUser(id) {
-	return updateUser(id, {
+	const user = updateUser(id, {
 		ativo: false,
 	});
+	setUserApiKeysActive(id, false);
+	return user;
 }
 
 /**
@@ -187,7 +217,27 @@ export function disableUser(id) {
  * @param {string} id
  */
 export function reactivateUser(id) {
-	return updateUser(id, {
+	const user = updateUser(id, {
 		ativo: true,
+	});
+	setUserApiKeysActive(id, true);
+	return user;
+}
+
+/**
+ * Emite um novo token de API no key.bin para um usuário existente
+ * @param {string} userId
+ * @param {Object} [options]
+ */
+export function issueUserApiKey(userId, options = {}) {
+	const users = readUsers();
+	const user = users.find((u) => u.id === userId);
+	if (!user) {
+		throw new Error("Usuário não encontrado");
+	}
+	return registerApiKey({
+		label: `user:${user.username}`,
+		...options,
+		userId: user.id,
 	});
 }

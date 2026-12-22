@@ -144,7 +144,8 @@ function resolveApiKeyState(keyHeader, key, req, options = {}) {
       entry.hasAccess === false ||
       entry.access === false ||
       entry.active === false ||
-      entry.enabled === false
+      entry.enabled === false ||
+      (typeof entry.expiresAt === "number" && Date.now() > entry.expiresAt)
     ) {
       hasAccess = false;
     } else if (Array.isArray(entry.allowedRoutes) && req?.path) {
@@ -174,7 +175,7 @@ function resolveApiKeyState(keyHeader, key, req, options = {}) {
     }
   }
 
-  return { exists: true, hasAccess };
+  return { exists: true, hasAccess, entry };
 }
 
 /**
@@ -192,7 +193,7 @@ function validadeApiKey(req, res, next, key, options = {}) {
     );
   }
 
-  const { exists, hasAccess } = resolveApiKeyState(keyHeader, key, req, options);
+  const { exists, hasAccess, entry } = resolveApiKeyState(keyHeader, key, req, options);
 
   if (!exists) {
     return httpUnauthorized(
@@ -208,6 +209,16 @@ function validadeApiKey(req, res, next, key, options = {}) {
       "[npm-package-nodejs-utils-lda] [validadeApiKey] Acesso negado para API // Access denied for API.",
       { header: "authorization key does not have permission for this API" },
     );
+  }
+
+  if (req && typeof req === "object" && entry && typeof entry === "object") {
+    req.apiKey = {
+      id: entry.id || null,
+      userId: entry.userId || null,
+      label: entry.label || null,
+      allowedRoutes: entry.allowedRoutes || null,
+      metadata: entry.metadata || {},
+    };
   }
 
   return next();

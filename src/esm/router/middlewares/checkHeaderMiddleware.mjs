@@ -11,6 +11,7 @@ import { checkConfigValue, getConfig } from "../../configHelper.mjs";
 import { log } from "../../logger/index.mjs";
 import { httpForbidden } from "../exceptionAPI.mjs";
 import antiReplyMiddleware from "../../security/antiReplay.mjs";
+import { getApiKeys } from "../../security/apiKeyStore.mjs";
 const logPath = "authorization.txt";
 
 // regras de negocio
@@ -75,22 +76,19 @@ function isRequireValidKeyRoutesRoute(req) {
     return regex.test(req.path);
   });
 }
-function getKeys() {
-  // Chaves padrão usadas caso nenhuma seja encontrada no .env
+function getKeys(options = {}) {
+  // Chaves padrão usadas caso nenhuma seja encontrada no key.bin ou no .env
   const defaultKeys = ["ROOT:keyBypass"];
-  // Obter as entradas do objeto 'env'
-  const environmentEntries = Object.entries(env);
-  // Filtrar apenas as chaves que começam com 'KEY_'
-  const keyEntries = environmentEntries.filter(([key, _]) =>
-    key.startsWith("KEY_"),
-  );
-  // Extrair apenas os valores das chaves filtradas
-  const extractedKeys = keyEntries.map(([_, value]) => value);
+  // Carrega dinamicamente as chaves cadastradas no arquivo key.bin criptografado
+  const storedKeys = getApiKeys(options);
+  // Mantém compatibilidade com chaves KEY_* definidas no .env
+  const envKeys = Object.entries(env)
+    .filter(([key]) => key.startsWith("KEY_"))
+    .map(([, value]) => value)
+    .filter(Boolean);
 
-  // Verificar se há alguma chave extraída, senão retorna as padrão
-  const finalKeys = extractedKeys.length > 0 ? extractedKeys : defaultKeys;
-
-  return finalKeys;
+  const combinedKeys = [...storedKeys, ...envKeys];
+  return combinedKeys.length > 0 ? combinedKeys : defaultKeys;
 }
 
 export function checkHeaderMiddleware(app) {

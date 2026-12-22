@@ -59,6 +59,19 @@ function deleteOTP(email);
 function saveOTP(email, hash, expiresAt);
 async function verifyAuthCode(email, code);
 
+// API KEY STORE (encrypted key.bin)
+function generateApiKey(prefix = "lda_");
+function registerApiKey(input = {}, options = {});
+function getApiKeys(options = {});
+function findApiKey(key, options = {});
+function getUserApiKeys(userId, options = {});
+function validateStoredApiKey(key, options = {});
+function updateApiKey(keyOrId, updates = {}, options = {});
+function revokeApiKey(keyOrId, options = {});
+function deleteApiKey(keyOrId, options = {});
+function setUserApiKeysActive(userId, active, options = {});
+function issueUserApiKey(userId, options = {});
+
 // ROUTER & MIDDLEWARES
 function antiReplyMiddleware(app);
 function applyAutoMiddlewares(app);

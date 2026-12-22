@@ -428,3 +428,53 @@ The second argument is an optional object with the following properties:
   welcomeMessage: "Welcome to WSChat!" // String - Message sent to clients immediately after connection
 }
 ````
+
+---
+
+## Encrypted API Key Store (`data/key.bin`)
+
+Instead of manually adding `KEY_*` variables to `.env` and restarting the server, the library provides an encrypted binary key store (`data/key.bin`) using **AES-256-GCM**.
+
+- Keys are persisted encrypted on disk in `./data/key.bin` (master key auto-generated in `./bk-keys/key-store.key`, or configured via `KEY_STORE_SECRET`).
+- `checkHeaderMiddleware` automatically reads `data/key.bin` (with `mtimeMs` cache invalidation) so newly registered, updated, or revoked keys take effect **immediately without restarting the server**.
+- Existing `KEY_*` variables in `.env` remain supported for backward compatibility.
+- When `createUser(...)` is called in `userSystem`, an API token is automatically registered in `data/key.bin` and returned as `user.apiToken`. Disabling or deleting a user revokes their keys; reactivating restores them.
+
+### Usage
+
+```js
+import {
+  registerApiKey,
+  getApiKeys,
+  findApiKey,
+  getUserApiKeys,
+  validateStoredApiKey,
+  updateApiKey,
+  revokeApiKey,
+  deleteApiKey,
+  createDefaultUser,
+  issueUserApiKey,
+} from "npm-package-nodejs-utils-lda";
+
+// 1. Register an API key dynamically (no .env or restart required)
+const keyRecord = registerApiKey({
+  userId: "user-123",
+  label: "mobile-app",
+  allowedRoutes: ["/api/users/*"],
+});
+
+// 2. Validate a key from key.bin
+const check = validateStoredApiKey(keyRecord.key);
+// { valid: true, record: { id, key, userId, ... } }
+
+// 3. Automatic key creation when registering a user
+const user = createDefaultUser({
+  username: "alice",
+  email: "alice@example.com",
+});
+console.log(user.apiToken); // Automatically registered in data/key.bin
+
+// 4. Issue an extra key or revoke an existing key
+const extraKey = issueUserApiKey(user.id, { label: "cli-token" });
+revokeApiKey(extraKey.id);
+```
