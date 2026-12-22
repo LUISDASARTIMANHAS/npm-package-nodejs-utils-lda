@@ -8,10 +8,17 @@ import {
 import { env } from "process";
 import { config } from "dotenv";
 import { checkConfigValue, getConfig } from "../../configHelper.mjs";
-import { log, logError } from "../../logger/index.mjs";
+import { log } from "../../logger/index.mjs";
 import { httpForbidden } from "../exceptionAPI.mjs";
 import antiReplyMiddleware from "../../security/antiReplay.mjs";
 const logPath = "authorization.txt";
+
+// regras de negocio
+// qualquer rota dentro de /api deve conter o cabecalho authorization, caso contrario retorna 403 forbidden
+
+// qualquer rota fora de /api pode ser acessada sem o cabecalho authorization, mas se a rota estiver dentro do array config.requireValidKeyRoutes, entao deve conter o cabecalho authorization, caso contrario retorna 403 forbidden
+
+// qualquer rota em requireValidKeyRoutes deve conter uma chave key valida e não apenas o cabecalho authorization, caso contrario retorna 403 forbidden
 
 // Carregar variáveis de ambiente do arquivo .env
 config();
@@ -36,29 +43,27 @@ routerCheckHeaderMiddleware.all("/api/*name", (req, res, next) => {
  * Permite acessar arquivos individuais
  */
 routerCheckHeaderMiddleware.all("/*name", (req, res, next) => {
-  const origin = req.headers.referer || req.headers.referrer;
   const requireValidKeyRoutesPresent = isRequireValidKeyRoutesRoute(req);
-  const payload = JSON.stringify(req.body, null, 2);
-  const headers = req.headers;
 
-  // Combinar chaves padrão e do .env filtradas
-  const keys = getKeys();
   if (requireValidKeyRoutesPresent) {
-    return validadeApiKey(req, res, next, keys);
-  } else {
-    log("-------------------------", logPath);
-    log(`SYSTEM <CHECK> <GET>: ${req.url}`, logPath);
-    log(`SYSTEM <ORIGEN>: ${origin}`, logPath);
-    log(`SYSTEM <PAYLOAD>: ${payload}`, logPath, 1000);
-    log(`SYSTEM <HEADERS>: ${JSON.stringify(headers)}`, logPath, 2000);
-    log(
-      `SYSTEM <REQUIRED VALID KEY>: ${requireValidKeyRoutesPresent}, change in config.requireValidKeyRoutes`,
-      logPath,
-    );
-
-    SanitizeXSS(req.body);
-    next();
+    return validadeApiKey(req, res, next, getKeys());
   }
+
+  const origin = req.headers.referer || req.headers.referrer;
+  const payload = JSON.stringify(req.body, null, 2);
+
+  log("-------------------------", logPath);
+  log(`SYSTEM <CHECK> <GET>: ${req.url}`, logPath);
+  log(`SYSTEM <ORIGEN>: ${origin}`, logPath);
+  log(`SYSTEM <PAYLOAD>: ${payload}`, logPath, 1000);
+  log(`SYSTEM <HEADERS>: ${JSON.stringify(req.headers)}`, logPath, 2000);
+  log(
+    `SYSTEM <REQUIRED VALID KEY>: ${requireValidKeyRoutesPresent}, change in config.requireValidKeyRoutes`,
+    logPath,
+  );
+
+  SanitizeXSS(req.body);
+  next();
 });
 
 function isRequireValidKeyRoutesRoute(req) {

@@ -5,7 +5,11 @@ import { fwrite } from "./autoFileSysModule.mjs";
 import xss from "xss";
 import { fileURLToPath } from "url";
 import { exec } from "child_process";
-import { httpForbidden } from "./router/exceptionAPI.mjs";
+import {
+  httpBadRequest,
+  httpUnauthorized,
+  httpForbidden,
+} from "./router/exceptionAPI.mjs";
 const bloqueados = ["cd", "format", "shutdown", "rd", "del", "rmdir", "erase"];
 const modulePath = path.resolve(
   path.join(
@@ -112,18 +116,107 @@ export function SanitizeXSS(object) {
   }
 }
 
-export function validadeApiKey(req, res, next, key) {
-  const keyHeader = req.headers["authorization"];
-  const authApi = keyHeader && key.includes(keyHeader);
+function resolveApiKeyState(keyHeader, key, req, options = {}) {
+  let exists = false;
+  let entry = null;
 
-  if (!authApi) {
-    httpForbidden(
+  if (typeof key === "string") {
+    exists = key === keyHeader;
+  } else if (Array.isArray(key)) {
+    const match = key.find((item) =>
+      typeof item === "string"
+        ? item === keyHeader
+        : item && typeof item === "object" && item.key === keyHeader,
+    );
+    if (match !== undefined) {
+      exists = true;
+      entry = typeof match === "object" ? match : null;
+    }
+  } else if (key && typeof key === "object") {
+    if (Object.prototype.hasOwnProperty.call(key, keyHeader)) {
+      exists = true;
+      entry = key[keyHeader];
+    }
+  }
+
+  if (!exists) {
+    return { exists: false, hasAccess: false };
+  }
+
+  let hasAccess = entry !== false;
+
+  if (entry && typeof entry === "object") {
+    if (
+      entry.hasAccess === false ||
+      entry.access === false ||
+      entry.active === false ||
+      entry.enabled === false
+    ) {
+      hasAccess = false;
+    } else if (Array.isArray(entry.allowedRoutes) && req?.path) {
+      hasAccess = entry.allowedRoutes.some((route) =>
+        new RegExp(`^${String(route).replace(/\*/g, ".*")}$`).test(req.path),
+      );
+    }
+  }
+
+  if (hasAccess && options) {
+    if (options.hasAccess === false) {
+      hasAccess = false;
+    } else if (
+      typeof options.hasAccess === "function" &&
+      !options.hasAccess(keyHeader, req)
+    ) {
+      hasAccess = false;
+    }
+
+    if (hasAccess && options.allowedKeys !== undefined) {
+      const allowedList = Array.isArray(options.allowedKeys)
+        ? options.allowedKeys
+        : typeof options.allowedKeys === "string"
+          ? [options.allowedKeys]
+          : [];
+      hasAccess = allowedList.includes(keyHeader);
+    }
+  }
+
+  return { exists: true, hasAccess };
+}
+
+/**
+ * Validates the API key in the `authorization` header, returning 400 (missing/invalid header),
+ * 401 (key does not exist), or 403 (key exists without access).
+ */
+export function validadeApiKey(req, res, next, key, options = {}) {
+  const keyHeader = req?.headers?.["authorization"];
+
+  if (typeof keyHeader !== "string" || keyHeader.trim() === "") {
+    return httpBadRequest(
       res,
-      "[npm-package-nodejs-utils-lda] [validadeApiKey] Acesso negado para API // Access denied for API.",
-      { header: "authorization is Invalid key for this API" },
+      "[npm-package-nodejs-utils-lda] [validadeApiKey] Cabeçalho 'authorization' ausente ou inválido // Missing or invalid 'authorization' header.",
+      { header: "authorization is required and must be a non-empty string" },
     );
   }
-  next();
+
+  const { exists, hasAccess } = resolveApiKeyState(keyHeader, key, req, options);
+
+  if (!exists) {
+    return httpUnauthorized(
+      res,
+      "[npm-package-nodejs-utils-lda] [validadeApiKey] Chave de API inexistente ou não reconhecida // API key does not exist or is unrecognized.",
+      { header: "authorization key does not exist or is invalid" },
+    );
+  }
+
+  if (!hasAccess) {
+    return httpForbidden(
+      res,
+      "[npm-package-nodejs-utils-lda] [validadeApiKey] Acesso negado para API // Access denied for API.",
+      { header: "authorization key does not have permission for this API" },
+    );
+  }
+
+  return next();
 }
 
 export function conversorSimEnao(value) {
