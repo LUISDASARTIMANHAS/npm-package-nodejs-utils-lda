@@ -1,7 +1,9 @@
 const fs = require("fs");
 const path = require("path");
 const { generateKeyPairSync } = require("crypto");
+const { log } = require("../logger/index.cjs");
 
+const logPath = "authorization.txt";
 const KEYS_DIR = path.resolve("./bk-keys");
 const PRIVATE_KEY_PATH = path.join(KEYS_DIR, "private.pem");
 const PUBLIC_KEY_PATH = path.join(KEYS_DIR, "public.pem");
@@ -41,7 +43,7 @@ function ensureRSAKeys() {
     }
     fs.writeFileSync("public/public.pem", publicKey);
 
-    console.log("🔐 Chaves RSA geradas automaticamente");
+    log("[KEY MANAGER] Chaves RSA geradas automaticamente", logPath, 500);
   }
 
   return {

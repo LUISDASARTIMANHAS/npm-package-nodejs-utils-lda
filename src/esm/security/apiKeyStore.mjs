@@ -1,6 +1,9 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { log, logError } from "../logger/index.mjs";
+
+const logPath = "authorization.txt";
 
 const DEFAULT_DATA_DIR = path.resolve("./data");
 export const DEFAULT_KEY_BIN_PATH = path.join(DEFAULT_DATA_DIR, "key.bin");
@@ -55,6 +58,7 @@ function resolveMasterKey(options = {}) {
       encoding: "utf8",
       mode: 0o600,
     });
+    log("[API KEY STORE] Chave mestre key-store.key gerada automaticamente", logPath, 500);
     return generated;
   }
 
@@ -144,6 +148,7 @@ function readKeyStore(options = {}) {
   const masterKey = resolveMasterKey(options);
 
   if (!fs.existsSync(filePath)) {
+    log("[API KEY STORE] key.bin não encontrado; criando arquivo criptografado vazio", logPath, 500);
     writeKeyStore([], options);
     return [];
   }
@@ -242,6 +247,7 @@ export function registerApiKey(input = {}, options = {}) {
   const records = readKeyStore(options);
 
   if (records.some((entry) => safeCompare(entry.key, keyValue))) {
+    logError("[API KEY STORE] Tentativa de registrar API key duplicada", logPath, 500);
     throw new Error("[apiKeyStore] API key já cadastrada.");
   }
 
@@ -266,6 +272,11 @@ export function registerApiKey(input = {}, options = {}) {
 
   records.push(record);
   writeKeyStore(records, options);
+  log(
+    `[API KEY STORE] API key registrada | id=${record.id} | userId=${record.userId} | label=${record.label} | active=${record.active} | expiresAt=${record.expiresAt} | allowedRoutes=${JSON.stringify(record.allowedRoutes)}`,
+    logPath,
+    1000,
+  );
   return { ...record };
 }
 
@@ -318,12 +329,23 @@ export function getUserApiKeys(userId, options = {}) {
 export function validateStoredApiKey(key, options = {}) {
   const record = findApiKey(key, options);
   if (!record) {
+    logError("[API KEY STORE] Validação falhou | reason=not_found", logPath, 500);
     return { valid: false, record: null, reason: "not_found" };
   }
   if (record.active === false || record.enabled === false) {
+    logError(
+      `[API KEY STORE] Validação falhou | reason=revoked | id=${record.id} | userId=${record.userId} | label=${record.label}`,
+      logPath,
+      500,
+    );
     return { valid: false, record, reason: "revoked" };
   }
   if (typeof record.expiresAt === "number" && Date.now() > record.expiresAt) {
+    logError(
+      `[API KEY STORE] Validação falhou | reason=expired | id=${record.id} | userId=${record.userId} | label=${record.label}`,
+      logPath,
+      500,
+    );
     return { valid: false, record, reason: "expired" };
   }
   return { valid: true, record };
@@ -344,6 +366,7 @@ export function updateApiKey(keyOrId, updates = {}, options = {}) {
   );
 
   if (index === -1) {
+    logError("[API KEY STORE] Atualização falhou: API key não encontrada", logPath, 500);
     throw new Error("[apiKeyStore] API key não encontrada.");
   }
 
@@ -370,6 +393,11 @@ export function updateApiKey(keyOrId, updates = {}, options = {}) {
   };
 
   writeKeyStore(records, options);
+  log(
+    `[API KEY STORE] API key atualizada | id=${records[index].id} | active=${records[index].active} | label=${records[index].label} | expiresAt=${records[index].expiresAt} | allowedRoutes=${JSON.stringify(records[index].allowedRoutes)}`,
+    logPath,
+    1000,
+  );
   return { ...records[index] };
 }
 
@@ -402,6 +430,7 @@ export function deleteApiKey(keyOrId, options = {}) {
   }
 
   writeKeyStore(nextRecords, options);
+  log("[API KEY STORE] API key removida", logPath, 500);
   return true;
 }
 
@@ -429,6 +458,11 @@ export function setUserApiKeysActive(userId, active, options = {}) {
 
   if (count > 0) {
     writeKeyStore(updated, options);
+    log(
+      `[API KEY STORE] Status atualizado | userId=${userId} | active=${Boolean(active)} | count=${count}`,
+      logPath,
+      500,
+    );
   }
   return count;
 }
