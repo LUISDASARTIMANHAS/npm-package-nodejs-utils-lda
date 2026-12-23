@@ -201,7 +201,13 @@ function validadeApiKey(req, res, next, key, options = {}) {
     return httpBadRequest(
       res,
       "[npm-package-nodejs-utils-lda] [validadeApiKey] Cabeçalho 'authorization' ausente ou inválido // Missing or invalid 'authorization' header.",
-      { header: "authorization is required and must be a non-empty string" },
+      {
+        header: "authorization is required and must be a non-empty string",
+        reason: "missing_or_empty_authorization_header",
+        exists: false,
+        hasAccess: false,
+        path: req?.path || null,
+      },
     );
   }
 
@@ -227,7 +233,13 @@ function validadeApiKey(req, res, next, key, options = {}) {
     return httpUnauthorized(
       res,
       "[npm-package-nodejs-utils-lda] [validadeApiKey] Chave de API inexistente ou não reconhecida // API key does not exist or is unrecognized.",
-      { header: "authorization key does not exist or is invalid" },
+      {
+        header: "authorization key does not exist or is invalid",
+        reason,
+        exists,
+        hasAccess,
+        path: req?.path || null,
+      },
     );
   }
 
@@ -246,7 +258,13 @@ function validadeApiKey(req, res, next, key, options = {}) {
     return httpForbidden(
       res,
       "[npm-package-nodejs-utils-lda] [validadeApiKey] Acesso negado para API // Access denied for API.",
-      { header: "authorization key does not have permission for this API" },
+      {
+        header: "authorization key does not have permission for this API",
+        reason,
+        exists,
+        hasAccess,
+        path: req?.path || null,
+      },
     );
   }
 
