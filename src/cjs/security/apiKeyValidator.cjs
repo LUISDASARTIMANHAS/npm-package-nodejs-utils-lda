@@ -81,7 +81,7 @@ function logApiKeyValidation({
     );
   }
 
-  const message = `[API KEY]\n${formatTable(rows)}`;
+  const message = `[validadeApiKey]\n${formatTable(rows)}`;
 
   if (status === "200/NEXT") {
     log(message, logPath, 2000);

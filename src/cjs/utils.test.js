@@ -118,7 +118,7 @@ describe("validadeApiKey", () => {
     );
 
     const errorOutput = errorSpy.mock.calls.map((c) => c[0]).join("\n");
-    expect(errorOutput).toContain("[API KEY]");
+    expect(errorOutput).toContain("[validadeApiKey]");
     expect(errorOutput).toMatch(/status\s+\|\s+403/);
     expect(errorOutput).toMatch(/header\s+\|\s+<PRESENTE>/);
     expect(errorOutput).toMatch(/storedKeys\s+\|\s+1/);
@@ -136,7 +136,7 @@ describe("validadeApiKey", () => {
     );
 
     const logOutput = logSpy.mock.calls.map((c) => c[0]).join("\n");
-    expect(logOutput).toContain("[API KEY]");
+    expect(logOutput).toContain("[validadeApiKey]");
     expect(logOutput).toMatch(/status\s+\|\s+200\/NEXT/);
     expect(logOutput).toMatch(/motivo\s+\|\s+OK/);
     expect(logOutput).not.toContain(secretToken);
