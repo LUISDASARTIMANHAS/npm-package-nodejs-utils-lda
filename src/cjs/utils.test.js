@@ -119,10 +119,12 @@ describe("validadeApiKey", () => {
 
     const errorOutput = errorSpy.mock.calls.map((c) => c[0]).join("\n");
     expect(errorOutput).toContain("[API KEY]");
-    expect(errorOutput).toContain("status=403");
-    expect(errorOutput).toContain("header=<PRESENTE>");
-    expect(errorOutput).toContain("storedKeys=1 | envKeys=2 | fallback=false");
-    expect(errorOutput).toContain("motivo=route_not_allowed");
+    expect(errorOutput).toMatch(/status\s+\|\s+403/);
+    expect(errorOutput).toMatch(/header\s+\|\s+<PRESENTE>/);
+    expect(errorOutput).toMatch(/storedKeys\s+\|\s+1/);
+    expect(errorOutput).toMatch(/envKeys\s+\|\s+2/);
+    expect(errorOutput).toMatch(/fallback\s+\|\s+false/);
+    expect(errorOutput).toMatch(/motivo\s+\|\s+route_not_allowed/);
     expect(errorOutput).not.toContain(secretToken);
     expect(errorOutput).not.toContain("1234567890abcdef");
 
@@ -135,8 +137,8 @@ describe("validadeApiKey", () => {
 
     const logOutput = logSpy.mock.calls.map((c) => c[0]).join("\n");
     expect(logOutput).toContain("[API KEY]");
-    expect(logOutput).toContain("status=200/NEXT");
-    expect(logOutput).toContain("motivo=OK");
+    expect(logOutput).toMatch(/status\s+\|\s+200\/NEXT/);
+    expect(logOutput).toMatch(/motivo\s+\|\s+OK/);
     expect(logOutput).not.toContain(secretToken);
     expect(logOutput).not.toContain("1234567890abcdef");
   });

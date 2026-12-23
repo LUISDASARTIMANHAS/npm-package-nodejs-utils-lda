@@ -23,6 +23,16 @@ function formatKeyEntryMeta(entry) {
   };
 }
 
+function formatTable(rows) {
+  const maxKeyLength = rows.reduce(
+    (max, [label]) => Math.max(max, label.length),
+    0,
+  );
+  return rows
+    .map(([label, value]) => `${label.padEnd(maxKeyLength)} | ${value}`)
+    .join("\n");
+}
+
 function logApiKeyValidation({
   req,
   keyHeader,
@@ -42,12 +52,36 @@ function logApiKeyValidation({
       ? "<PRESENTE>"
       : "<AUSENTE>";
   const debugOrigin = options.debugOrigin || key?._debugOrigin;
-  const origin = debugOrigin
-    ? `storedKeys=${debugOrigin.storedKeys} | envKeys=${debugOrigin.envKeys} | fallback=${debugOrigin.fallback}`
-    : "external/direct";
   const entryMeta = formatKeyEntryMeta(entry);
-  const metaSuffix = entryMeta ? ` | entryMeta=${JSON.stringify(entryMeta)}` : "";
-  const message = `[API KEY] ${method} ${url} | status=${status} | header=${headerState} | origem: ${origin} | exists=${exists} | hasAccess=${hasAccess} | motivo=${reason} (req.path=${reqPath})${metaSuffix}`;
+
+  const rows = [
+    ["method", method],
+    ["url", url],
+    ["path", reqPath],
+    ["status", String(status)],
+    ["header", headerState],
+    ["storedKeys", debugOrigin ? String(debugOrigin.storedKeys) : "N/A"],
+    ["envKeys", debugOrigin ? String(debugOrigin.envKeys) : "N/A"],
+    ["fallback", debugOrigin ? String(debugOrigin.fallback) : "N/A"],
+    ["exists", String(exists)],
+    ["hasAccess", String(hasAccess)],
+    ["motivo", reason],
+  ];
+
+  if (entryMeta) {
+    rows.push(
+      ["entryId", String(entryMeta.id)],
+      ["entryLabel", String(entryMeta.label)],
+      ["entryUserId", String(entryMeta.userId)],
+      ["entryActive", String(entryMeta.active)],
+      ["entryEnabled", String(entryMeta.enabled)],
+      ["entryHasAccess", String(entryMeta.hasAccess)],
+      ["expiresAt", String(entryMeta.expiresAt)],
+      ["allowedRoutes", JSON.stringify(entryMeta.allowedRoutes)],
+    );
+  }
+
+  const message = `[API KEY]\n${formatTable(rows)}`;
 
   if (status === "200/NEXT") {
     log(message, logPath, 2000);
