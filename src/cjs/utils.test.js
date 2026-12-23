@@ -142,4 +142,41 @@ describe("validadeApiKey", () => {
     expect(logOutput).not.toContain(secretToken);
     expect(logOutput).not.toContain("1234567890abcdef");
   });
+
+  test("allows base route without trailing slash when allowedRoutes ends with /*", () => {
+    const allowedRoutes = ["/api/account/*", "/api/orders/*"];
+    const keys = [{ key: "valid-key", allowedRoutes }];
+
+    for (const allowedPath of [
+      "/api/account",
+      "/api/account/",
+      "/api/account/profile",
+      "/api/orders",
+      "/api/orders/123",
+    ]) {
+      const res = createMockRes();
+      const next = jest.fn();
+      validadeApiKey(
+        { headers: { authorization: "valid-key" }, path: allowedPath },
+        res,
+        next,
+        keys,
+      );
+      expect(res.statusCode).toBeNull();
+      expect(next).toHaveBeenCalledTimes(1);
+    }
+
+    for (const deniedPath of ["/api/accounts", "/api/account-v2", "/api/users"]) {
+      const res = createMockRes();
+      const next = jest.fn();
+      validadeApiKey(
+        { headers: { authorization: "valid-key" }, path: deniedPath },
+        res,
+        next,
+        keys,
+      );
+      expect(res.statusCode).toBe(403);
+      expect(next).not.toHaveBeenCalled();
+    }
+  });
 });

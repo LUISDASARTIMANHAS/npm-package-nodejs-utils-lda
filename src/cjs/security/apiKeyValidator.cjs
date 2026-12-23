@@ -90,6 +90,18 @@ function logApiKeyValidation({
   }
 }
 
+function escapeRegex(value) {
+  return value.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchAllowedRoute(route, reqPath) {
+  const normalized = String(route);
+  const pattern = normalized.endsWith("/*")
+    ? `${escapeRegex(normalized.slice(0, -2)).replace(/\*/g, ".*")}(?:/.*)?`
+    : escapeRegex(normalized).replace(/\*/g, ".*");
+  return new RegExp(`^${pattern}$`).test(reqPath);
+}
+
 function resolveApiKeyState(keyHeader, key, req, options = {}) {
   let exists = false;
   let entry = null;
@@ -142,7 +154,7 @@ function resolveApiKeyState(keyHeader, key, req, options = {}) {
       reason = "entry_expired";
     } else if (Array.isArray(entry.allowedRoutes) && req?.path) {
       const allowed = entry.allowedRoutes.some((route) =>
-        new RegExp(`^${String(route).replace(/\*/g, ".*")}$`).test(req.path),
+        matchAllowedRoute(route, req.path),
       );
       if (!allowed) {
         hasAccess = false;
