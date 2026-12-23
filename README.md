@@ -12,6 +12,22 @@ automatic generation of AES + RSA KEYS FOR ENCRYPTION
 ## Functions
 [FUNCTIONS](./functionsList.md)
 
+## Native API key validation logging
+
+`validadeApiKey` (and `checkHeaderMiddleware`) natively logs every validation
+result via the built-in logger (`logs/authorization.txt` + console) without any
+extra flags or configuration. Token values are never logged — only whether the
+`authorization` header was present or missing, key origin counts, status,
+exact reason, and safe key metadata.
+
+### PT-BR
+
+O `validadeApiKey` (e o `checkHeaderMiddleware`) registra nativamente o
+resultado de cada validação usando o logger nativo (`logs/authorization.txt` +
+console), sem precisar de flags ou configuração extra. Os tokens nunca são
+exibidos — apenas se o cabeçalho `authorization` está `<PRESENTE>` ou
+`<AUSENTE>`, origem das chaves, status, motivo exato e metadados não sensíveis.
+
 # Discord Utils
 
 [DiscordUtils](./discordUtils.md)

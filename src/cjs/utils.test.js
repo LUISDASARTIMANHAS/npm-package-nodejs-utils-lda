@@ -103,4 +103,41 @@ describe("validadeApiKey", () => {
     expect(res.statusCode).toBeNull();
     expect(next).toHaveBeenCalledTimes(1);
   });
+
+  test("logs validation details natively without exposing the token value", () => {
+    const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const secretToken = "Bearer 1234567890abcdef";
+
+    validadeApiKey(
+      { method: "GET", originalUrl: "/api/account", path: "/api/account", headers: { authorization: secretToken } },
+      createMockRes(),
+      jest.fn(),
+      [{ key: secretToken, id: "k1", allowedRoutes: ["/public/*"] }],
+      { debugOrigin: { storedKeys: 1, envKeys: 2, fallback: false } },
+    );
+
+    const errorOutput = errorSpy.mock.calls.map((c) => c[0]).join("\n");
+    expect(errorOutput).toContain("[API KEY]");
+    expect(errorOutput).toContain("status=403");
+    expect(errorOutput).toContain("header=<PRESENTE>");
+    expect(errorOutput).toContain("storedKeys=1 | envKeys=2 | fallback=false");
+    expect(errorOutput).toContain("motivo=route_not_allowed");
+    expect(errorOutput).not.toContain(secretToken);
+    expect(errorOutput).not.toContain("1234567890abcdef");
+
+    validadeApiKey(
+      { method: "GET", originalUrl: "/public/ok", path: "/public/ok", headers: { authorization: secretToken } },
+      createMockRes(),
+      jest.fn(),
+      [{ key: secretToken, id: "k1", allowedRoutes: ["/public/*"] }],
+    );
+
+    const logOutput = logSpy.mock.calls.map((c) => c[0]).join("\n");
+    expect(logOutput).toContain("[API KEY]");
+    expect(logOutput).toContain("status=200/NEXT");
+    expect(logOutput).toContain("motivo=OK");
+    expect(logOutput).not.toContain(secretToken);
+    expect(logOutput).not.toContain("1234567890abcdef");
+  });
 });

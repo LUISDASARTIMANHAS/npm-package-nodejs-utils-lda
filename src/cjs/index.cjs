@@ -39,6 +39,7 @@ module.exports = {
   // Security / crypto
   ...require("./security/crypto.service.cjs"),
   ...require("./security/apiKeyStore.cjs"),
+  ...require("./security/apiKeyValidator.cjs"),
 
   // Fetch
   ...require("./fetchUtils/fetchModule.cjs"),

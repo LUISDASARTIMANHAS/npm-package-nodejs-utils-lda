@@ -1,10 +1,10 @@
 import { Router } from "express";
 const routerCheckHeaderMiddleware = Router();
 import {
-  validadeApiKey,
   SanitizeXSS,
   exposePublicFolder,
 } from "../../utils.mjs";
+import { validadeApiKey } from "../../security/apiKeyValidator.mjs";
 import { env } from "process";
 import { config } from "dotenv";
 import { checkConfigValue, getConfig } from "../../configHelper.mjs";
@@ -88,7 +88,19 @@ function getKeys(options = {}) {
     .filter(Boolean);
 
   const combinedKeys = [...storedKeys, ...envKeys];
-  return combinedKeys.length > 0 ? combinedKeys : defaultKeys;
+  const fallback = combinedKeys.length === 0;
+  const result = fallback ? defaultKeys : combinedKeys;
+
+  Object.defineProperty(result, "_debugOrigin", {
+    value: {
+      storedKeys: storedKeys.length,
+      envKeys: envKeys.length,
+      fallback,
+    },
+    enumerable: false,
+  });
+
+  return result;
 }
 
 export function checkHeaderMiddleware(app) {

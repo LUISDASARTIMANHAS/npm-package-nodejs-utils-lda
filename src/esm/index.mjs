@@ -35,6 +35,7 @@ export * from "./fetchUtils/fetchModuleAsync.mjs";
 // Security system
 export * from "./security/crypto.service.mjs";
 export * from "./security/apiKeyStore.mjs";
+export * from "./security/apiKeyValidator.mjs";
 export * from "./security/encryptedPayload.middleware.mjs";
 
 // Storage

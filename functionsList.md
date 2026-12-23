@@ -59,6 +59,10 @@ function deleteOTP(email);
 function saveOTP(email, hash, expiresAt);
 async function verifyAuthCode(email, code);
 
+// API KEY VALIDATOR (security/apiKeyValidator)
+function validadeApiKey(req, res, next, key, options = {});
+function resolveApiKeyState(keyHeader, key, req, options = {});
+
 // API KEY STORE (encrypted key.bin)
 function generateApiKey(prefix = "lda_");
 function registerApiKey(input = {}, options = {});
