@@ -455,6 +455,7 @@ Instead of manually adding `KEY_*` variables to `.env` and restarting the server
 - `checkHeaderMiddleware` automatically reads `data/key.bin` (with `mtimeMs` cache invalidation) so newly registered, updated, or revoked keys take effect **immediately without restarting the server**.
 - Existing `KEY_*` variables in `.env` remain supported for backward compatibility.
 - When `createUser(...)` is called in `userSystem`, an API token is automatically registered in `data/key.bin` and returned as `user.apiToken`. Disabling or deleting a user revokes their keys; reactivating restores them.
+- `key-store.key` (or `KEY_STORE_SECRET`) must remain the same wherever `key.bin` is used. If the master key is missing while `key.bin` exists, the store will not generate a replacement. If AES-GCM authentication fails, it logs the likely key/file mismatch and throws `ApiKeyStoreDecryptionError` (`ERR_API_KEY_STORE_DECRYPTION`). The store does not silently return an empty list or overwrite the unreadable file; callers should handle this error at startup if they want the rest of the server to continue.
 
 ### Usage
 

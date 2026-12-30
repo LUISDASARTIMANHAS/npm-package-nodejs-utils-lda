@@ -13,6 +13,7 @@ const {
   updateApiKey,
   revokeApiKey,
   deleteApiKey,
+  ApiKeyStoreDecryptionError,
 } = require("./apiKeyStore.cjs");
 const { validadeApiKey } = require("../utils.cjs");
 
@@ -85,6 +86,46 @@ describe("apiKeyStore (encrypted key.bin)", () => {
     expect(found).not.toBeNull();
     expect(found.userId).toBe("user-1");
     expect(getUserApiKeys("user-1", options)).toHaveLength(1);
+  });
+
+  test("reports a wrong master key without exposing the crypto runtime error", () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const { dir, options } = createTempStoreOptions();
+    tempDirs.push(dir);
+
+    registerApiKey({ userId: "user-1" }, { ...options, secret: "master-key-a" });
+
+    let decryptionError;
+    try {
+      getApiKeys({ ...options, secret: "master-key-b" });
+    } catch (error) {
+      decryptionError = error;
+    }
+
+    expect(decryptionError).toBeInstanceOf(ApiKeyStoreDecryptionError);
+    expect(decryptionError.code).toBe("ERR_API_KEY_STORE_DECRYPTION");
+    expect(decryptionError.message).toMatch(/chave mestra.*incorreta/i);
+    expect(decryptionError.message).not.toContain("Unsupported state or unable to authenticate data");
+  });
+
+  test("does not generate a replacement master key when key.bin already exists", () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const { dir, options } = createTempStoreOptions();
+    tempDirs.push(dir);
+
+    registerApiKey({ userId: "user-1" }, options);
+    fs.unlinkSync(options.masterKeyPath);
+
+    let decryptionError;
+    try {
+      getApiKeys(options);
+    } catch (error) {
+      decryptionError = error;
+    }
+
+    expect(decryptionError).toBeInstanceOf(ApiKeyStoreDecryptionError);
+    expect(decryptionError.code).toBe("ERR_API_KEY_STORE_DECRYPTION");
+    expect(fs.existsSync(options.masterKeyPath)).toBe(false);
   });
 
   test("auto-generates key when omitted and rejects duplicates", () => {

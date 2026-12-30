@@ -19,6 +19,16 @@ const HEADER_LENGTH = FILE_MAGIC.length + 1 + IV_LENGTH + AUTH_TAG_LENGTH;
 // Cache em memória invalidado automaticamente por mtimeMs do arquivo
 const storeCache = new Map();
 
+export class ApiKeyStoreDecryptionError extends Error {
+  constructor() {
+    super(
+      "Não foi possível descriptografar o key.bin: a chave mestra pode estar incorreta/ausente ou o arquivo pode estar corrompido. Verifique KEY_STORE_SECRET e restaure a mesma key-store.key usada para criptografá-lo.",
+    );
+    this.name = "ApiKeyStoreDecryptionError";
+    this.code = "ERR_API_KEY_STORE_DECRYPTION";
+  }
+}
+
 /**
  * Resolve o caminho do arquivo key.bin.
  * @param {object} [options]
@@ -53,6 +63,16 @@ function resolveMasterKey(options = {}) {
   }
 
   if (!fs.existsSync(masterKeyPath)) {
+    const filePath = resolveKeyStorePath(options);
+    if (fs.existsSync(filePath)) {
+      logError(
+        "[API KEY STORE] key-store.key ausente enquanto key.bin existe. A chave mestra não será regenerada; restaure a chave original.",
+        logPath,
+        1000,
+      );
+      throw new ApiKeyStoreDecryptionError();
+    }
+
     const generated = crypto.randomBytes(32);
     fs.writeFileSync(masterKeyPath, generated.toString("hex"), {
       encoding: "utf8",
@@ -128,10 +148,20 @@ function decryptRecords(fileBuffer, masterKey) {
   const decipher = crypto.createDecipheriv("aes-256-gcm", masterKey, iv);
   decipher.setAuthTag(authTag);
 
-  const decrypted = Buffer.concat([
-    decipher.update(ciphertext),
-    decipher.final(),
-  ]);
+  let decrypted;
+  try {
+    decrypted = Buffer.concat([
+      decipher.update(ciphertext),
+      decipher.final(),
+    ]);
+  } catch {
+    logError(
+      "[API KEY STORE] Falha de autenticação AES-GCM: chave mestra incorreta ou key.bin corrompido/alterado. Verifique a persistência de key-store.key e KEY_STORE_SECRET.",
+      logPath,
+      1000,
+    );
+    throw new ApiKeyStoreDecryptionError();
+  }
 
   const parsed = JSON.parse(decrypted.toString("utf8"));
   return Array.isArray(parsed) ? parsed : [];
