@@ -1,4 +1,4 @@
-import { Endereco } from "./endereco";
+import { Endereco } from "./endereco.mjs";
 
 export class User {
   constructor(
