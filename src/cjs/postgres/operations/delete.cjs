@@ -9,7 +9,7 @@ const { quoteIdentifier, buildWhereClause } = require("../utils.cjs");
  * @param {object} filter
  * @returns {Promise<object|null>}
  */
-async function deleteOneRow(tableName, filter) {
+async function deleteOneRow(tableName, filter, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { clause, params } = buildWhereClause(filter);
 
@@ -17,7 +17,7 @@ async function deleteOneRow(tableName, filter) {
 	return runPostgresOperation(
 		{ operation: "deleteOneRow", tableName },
 		async () => {
-			const result = await queryPostgres(sql, params);
+			const result = await queryPostgres(sql, params, database);
 			return result.rows[0] || null;
 		},
 	);
@@ -30,7 +30,7 @@ async function deleteOneRow(tableName, filter) {
  * @param {object} filter
  * @returns {Promise<Array<object>>}
  */
-async function deleteRows(tableName, filter) {
+async function deleteRows(tableName, filter, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { clause, params } = buildWhereClause(filter);
 
@@ -38,7 +38,7 @@ async function deleteRows(tableName, filter) {
 	return runPostgresOperation(
 		{ operation: "deleteRows", tableName },
 		async () => {
-			const result = await queryPostgres(sql, params);
+			const result = await queryPostgres(sql, params, database);
 			return result.rows;
 		},
 	);

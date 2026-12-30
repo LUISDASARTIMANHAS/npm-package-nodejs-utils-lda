@@ -130,7 +130,7 @@ async function updateRows(tableName, filter, data);
 async function upsertRow(tableName, data, conflictColumns);
 async function deleteOneRow(tableName, filter);
 async function deleteRows(tableName, filter);
-function createPostgresRepository({ table, schema, idColumn });
+function createPostgresRepository({ database, table, schema = "public", idColumn = "id" });
 ```
 
 # Discord Utils

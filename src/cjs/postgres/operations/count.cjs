@@ -9,7 +9,7 @@ const { quoteIdentifier, buildWhereClause } = require("../utils.cjs");
  * @param {object} [filter={}]
  * @returns {Promise<number>}
  */
-async function countRows(tableName, filter = {}) {
+async function countRows(tableName, filter = {}, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { clause, params } = buildWhereClause(filter);
 
@@ -17,7 +17,7 @@ async function countRows(tableName, filter = {}) {
 	return runPostgresOperation(
 		{ operation: "countRows", tableName },
 		async () => {
-			const result = await queryPostgres(sql, params);
+			const result = await queryPostgres(sql, params, database);
 			return result.rows[0]?.total || 0;
 		},
 	);

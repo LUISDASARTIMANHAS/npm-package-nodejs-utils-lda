@@ -7,6 +7,20 @@ import { POSTGRES_LOG_FILE, formatPostgresError } from "./logger.mjs";
 const { Pool } = pg;
 
 let pool = null;
+let defaultPoolPromise = null;
+const databasePools = new Map();
+
+function getConnectionStringForDatabase(connectionString, database) {
+	if (!connectionString || database === undefined) return connectionString;
+
+	const uri = new URL(connectionString);
+	if (uri.protocol !== "postgres:" && uri.protocol !== "postgresql:") {
+		throw new TypeError("Database-specific connections require a PostgreSQL URL");
+	}
+
+	uri.pathname = `/${encodeURIComponent(database)}`;
+	return uri.toString();
+}
 
 /**
  * Conecta ao PostgreSQL reutilizando pool.
@@ -16,8 +30,17 @@ let pool = null;
  * @returns {Promise<import("pg").Pool>}
  */
 export async function connectPostgres(connectionString, options = {}) {
-	if (pool) {
-		return pool;
+	const database = options.database;
+	if (database !== undefined && (typeof database !== "string" || !database.trim())) {
+		throw new TypeError("Database name must be a non-empty string");
+	}
+
+	if (database !== undefined) {
+		const existingPool = databasePools.get(database);
+		if (existingPool) return existingPool;
+	} else {
+		if (pool) return pool;
+		if (defaultPoolPromise) return defaultPoolPromise;
 	}
 
 	const uri =
@@ -25,6 +48,7 @@ export async function connectPostgres(connectionString, options = {}) {
 		process.env.POSTGRES_CONNECTION_STRING ||
 		process.env.DATABASE_URL ||
 		process.env.CONNECTION_STRING;
+	const databaseUri = getConnectionStringForDatabase(uri, database);
 
 	if (!uri && !options.host) {
 		const err = new Error(
@@ -35,35 +59,57 @@ export async function connectPostgres(connectionString, options = {}) {
 	}
 
 	const newPool = new Pool({
-		...(uri ? { connectionString: uri } : {}),
+		...(databaseUri ? { connectionString: databaseUri } : {}),
 		max: 20,
 		idleTimeoutMillis: 30000,
 		connectionTimeoutMillis: 10000,
 		...options,
 	});
 
-	log("[POSTGRES] [connectPostgres] Conectando ao PostgreSQL...", POSTGRES_LOG_FILE);
-
-	try {
-		const client = await newPool.connect();
+	const connectionPromise = (async () => {
+		log("[POSTGRES] [connectPostgres] Conectando ao PostgreSQL...", POSTGRES_LOG_FILE);
 
 		try {
-			await client.query("SELECT NOW()");
-		} finally {
-			client.release();
+			const client = await newPool.connect();
+
+			try {
+				await client.query("SELECT NOW()");
+			} finally {
+				client.release();
+			}
+
+			if (database === undefined) {
+				pool = newPool;
+				global.connection = pool;
+			}
+
+			log("[POSTGRES] [connectPostgres] PostgreSQL conectado com sucesso", POSTGRES_LOG_FILE);
+			return newPool;
+		} catch (error) {
+			logError(
+				`[POSTGRES] [connectPostgres] Falha ao conectar ao PostgreSQL: ${formatPostgresError(error)}`,
+				POSTGRES_LOG_FILE,
+			);
+			throw error;
 		}
+	})();
 
-		pool = newPool;
-		global.connection = pool;
+	if (database !== undefined) {
+		databasePools.set(database, connectionPromise);
+	} else {
+		defaultPoolPromise = connectionPromise;
+	}
 
-		log("[POSTGRES] [connectPostgres] PostgreSQL conectado com sucesso", POSTGRES_LOG_FILE);
-
-		return pool;
+	try {
+		return await connectionPromise;
 	} catch (error) {
-		logError(
-			`[POSTGRES] [connectPostgres] Falha ao conectar ao PostgreSQL: ${formatPostgresError(error)}`,
-			POSTGRES_LOG_FILE,
-		);
+		if (database !== undefined) {
+			if (databasePools.get(database) === connectionPromise) {
+				databasePools.delete(database);
+			}
+		} else if (defaultPoolPromise === connectionPromise) {
+			defaultPoolPromise = null;
+		}
 		throw error;
 	}
 }
@@ -71,9 +117,14 @@ export async function connectPostgres(connectionString, options = {}) {
 /**
  * Retorna o pool ativo ou conecta automaticamente.
  *
+ * @param {string} [database] Nome do banco PostgreSQL.
  * @returns {Promise<import("pg").Pool>}
  */
-export async function getPostgresPool() {
+export async function getPostgresPool(database) {
+	if (database !== undefined) {
+		return connectPostgres(undefined, { database });
+	}
+
 	if (pool) {
 		return pool;
 	}
@@ -86,14 +137,15 @@ export async function getPostgresPool() {
  *
  * @param {string} text
  * @param {Array} [params=[]]
+ * @param {string} [database] Nome do banco PostgreSQL.
  * @returns {Promise<import("pg").QueryResult>}
  */
-export async function queryPostgres(text, params = []) {
+export async function queryPostgres(text, params = [], database) {
 	if (!text || typeof text !== "string") {
 		throw new TypeError("SQL query text must be a non-empty string");
 	}
 
-	const activePool = await getPostgresPool();
+	const activePool = await getPostgresPool(database);
 	try {
 		return await activePool.query(text, params);
 	} catch (error) {
@@ -111,14 +163,15 @@ export async function queryPostgres(text, params = []) {
  *
  * @template T
  * @param {(client: import("pg").PoolClient) => Promise<T>} callback
+ * @param {string} [database] Nome do banco PostgreSQL.
  * @returns {Promise<T>}
  */
-export async function withPostgresTransaction(callback) {
+export async function withPostgresTransaction(callback, database) {
 	if (typeof callback !== "function") {
 		throw new TypeError("Transaction callback must be a function");
 	}
 
-	const activePool = await getPostgresPool();
+	const activePool = await getPostgresPool(database);
 	const client = await activePool.connect();
 	const start = Date.now();
 
@@ -146,13 +199,32 @@ export async function withPostgresTransaction(callback) {
 /**
  * Fecha o pool de conexões PostgreSQL.
  *
+ * @param {string} [database] Fecha somente o pool deste banco; sem parâmetro, fecha todos.
  * @returns {Promise<void>}
  */
-export async function closePostgres() {
-	if (!pool) return;
+export async function closePostgres(database) {
+	if (database !== undefined) {
+		const databasePool = databasePools.get(database);
+		if (!databasePool) return;
 
-	await pool.end();
+		await (await databasePool).end();
+		databasePools.delete(database);
+		log("[POSTGRES] [closePostgres] PostgreSQL desconectado", POSTGRES_LOG_FILE);
+		return;
+	}
+
+	if (!pool && !defaultPoolPromise && databasePools.size === 0) return;
+
+	const poolsToClose = [];
+	if (defaultPoolPromise) poolsToClose.push(await defaultPoolPromise);
+	for (const databasePool of databasePools.values()) {
+		poolsToClose.push(await databasePool);
+	}
+
+	await Promise.all([...new Set(poolsToClose)].map((activePool) => activePool.end()));
 	pool = null;
+	defaultPoolPromise = null;
+	databasePools.clear();
 
 	if (global.connection) {
 		delete global.connection;

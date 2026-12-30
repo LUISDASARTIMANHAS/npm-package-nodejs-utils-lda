@@ -10,20 +10,40 @@ const { resolveTableName } = require("./utils.cjs");
 /**
  * Cria um repository PostgreSQL no estilo Hibernate/ORM.
  *
- * @param {Object|string} options Configurações do repository ou nome da tabela.
- * @param {string} options.table Nome da tabela.
- * @param {string} [options.schema] Nome do schema (ex: "public").
- * @param {string} [options.idColumn="id"] Nome da coluna de chave primária.
+ * @param {Object|string} config Configuração do repository ou nome da tabela (compatibilidade).
+ * @param {string} [config.database] Nome do banco PostgreSQL.
+ * @param {string} [config.table] Nome da tabela.
+ * @param {string} [config.schema="public"] Nome do schema.
+ * @param {string} [config.idColumn="id"] Nome da coluna de chave primária.
+ * @param {string} [legacySchema="public"] Schema na assinatura posicional antiga.
+ * @param {string} [legacyIdColumn="id"] Coluna ID na assinatura posicional antiga.
  *
  * @returns {Object}
  */
-function createPostgresRepository(options) {
-	const config =
-		typeof options === "string"
-			? { table: options, idColumn: "id" }
-			: options || {};
+function createPostgresRepository(
+	config,
+	legacySchema = "public",
+	legacyIdColumn = "id",
+) {
+	let database;
+	let table;
+	let schema;
+	let idColumn;
 
-	const { table, schema, idColumn = "id" } = config;
+	if (typeof config === "string") {
+		table = config;
+		schema = legacySchema;
+		idColumn = legacyIdColumn;
+	} else if (config && typeof config === "object" && !Array.isArray(config)) {
+		({ database, table, schema = "public", idColumn = "id" } = config);
+	} else {
+		throw new TypeError("Repository config must be an object or table name");
+	}
+
+	if (database !== undefined && (typeof database !== "string" || !database.trim())) {
+		throw new TypeError("Database name must be a non-empty string");
+	}
+
 	const tableName = resolveTableName(table, schema);
 
 	return {
@@ -35,7 +55,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Array<Object>>}
 		 */
 		find(filter = {}, queryOptions = {}) {
-			return findRows(tableName, filter, queryOptions);
+			return findRows(tableName, filter, queryOptions, database);
 		},
 
 		/**
@@ -46,7 +66,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Object|null>}
 		 */
 		findOne(filter = {}, queryOptions = {}) {
-			return findOneRow(tableName, filter, queryOptions);
+			return findOneRow(tableName, filter, queryOptions, database);
 		},
 
 		/**
@@ -56,7 +76,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Object|null>}
 		 */
 		findById(id) {
-			return findRowById(tableName, id, idColumn);
+			return findRowById(tableName, id, idColumn, database);
 		},
 
 		/**
@@ -66,7 +86,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Object>}
 		 */
 		insert(data) {
-			return insertRow(tableName, data);
+			return insertRow(tableName, data, database);
 		},
 
 		/**
@@ -82,10 +102,10 @@ function createPostgresRepository(options) {
 			}
 
 			if (data[idColumn] !== undefined && data[idColumn] !== null) {
-				return upsertRow(tableName, data, [idColumn]);
+				return upsertRow(tableName, data, [idColumn], database);
 			}
 
-			return insertRow(tableName, data);
+			return insertRow(tableName, data, database);
 		},
 
 		/**
@@ -95,7 +115,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Array<Object>>}
 		 */
 		insertMany(data = []) {
-			return insertManyRows(tableName, data);
+			return insertManyRows(tableName, data, database);
 		},
 
 		/**
@@ -106,7 +126,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Object|null>}
 		 */
 		update(filter, data) {
-			return updateOneRow(tableName, filter, data);
+			return updateOneRow(tableName, filter, data, database);
 		},
 
 		/**
@@ -117,7 +137,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Array<Object>>}
 		 */
 		updateMany(filter, data) {
-			return updateRows(tableName, filter, data);
+			return updateRows(tableName, filter, data, database);
 		},
 
 		/**
@@ -128,7 +148,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Object>}
 		 */
 		upsert(data, conflictColumns = [idColumn]) {
-			return upsertRow(tableName, data, conflictColumns);
+			return upsertRow(tableName, data, conflictColumns, database);
 		},
 
 		/**
@@ -138,7 +158,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Object|null>}
 		 */
 		delete(filter) {
-			return deleteOneRow(tableName, filter);
+			return deleteOneRow(tableName, filter, database);
 		},
 
 		/**
@@ -148,7 +168,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Object|null>}
 		 */
 		deleteById(id) {
-			return deleteOneRow(tableName, { [idColumn]: id });
+			return deleteOneRow(tableName, { [idColumn]: id }, database);
 		},
 
 		/**
@@ -158,7 +178,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<Array<Object>>}
 		 */
 		deleteMany(filter) {
-			return deleteRows(tableName, filter);
+			return deleteRows(tableName, filter, database);
 		},
 
 		/**
@@ -168,7 +188,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<number>}
 		 */
 		count(filter = {}) {
-			return countRows(tableName, filter);
+			return countRows(tableName, filter, database);
 		},
 
 		/**
@@ -178,7 +198,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<boolean>}
 		 */
 		exists(filter = {}) {
-			return existsRow(tableName, filter);
+			return existsRow(tableName, filter, database);
 		},
 
 		/**
@@ -189,7 +209,7 @@ function createPostgresRepository(options) {
 		 * @returns {Promise<import("pg").QueryResult>}
 		 */
 		query(text, params = []) {
-			return queryPostgres(text, params);
+			return queryPostgres(text, params, database);
 		},
 	};
 }

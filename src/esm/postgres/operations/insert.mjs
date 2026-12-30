@@ -9,7 +9,7 @@ import { quoteIdentifier } from "../utils.mjs";
  * @param {object} data
  * @returns {Promise<object>}
  */
-export async function insertRow(tableName, data) {
+export async function insertRow(tableName, data, database) {
 	if (!data || typeof data !== "object" || Array.isArray(data)) {
 		throw new TypeError("Data must be an object");
 	}
@@ -28,7 +28,7 @@ export async function insertRow(tableName, data) {
 	return runPostgresOperation(
 		{ operation: "insertRow", tableName },
 		async () => {
-			const result = await queryPostgres(sql, values);
+			const result = await queryPostgres(sql, values, database);
 			return result.rows[0];
 		},
 	);
@@ -41,7 +41,7 @@ export async function insertRow(tableName, data) {
  * @param {Array<object>} data
  * @returns {Promise<Array<object>>}
  */
-export async function insertManyRows(tableName, data) {
+export async function insertManyRows(tableName, data, database) {
 	if (!Array.isArray(data)) {
 		throw new TypeError("Data must be an array");
 	}
@@ -77,7 +77,7 @@ export async function insertManyRows(tableName, data) {
 	return runPostgresOperation(
 		{ operation: "insertManyRows", tableName, meta: `count=${data.length}` },
 		async () => {
-			const result = await queryPostgres(sql, values);
+			const result = await queryPostgres(sql, values, database);
 			return result.rows;
 		},
 	);

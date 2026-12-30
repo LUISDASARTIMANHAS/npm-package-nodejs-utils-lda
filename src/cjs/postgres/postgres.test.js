@@ -46,7 +46,7 @@ describe("PostgreSQL module", () => {
 	});
 
 	test("connectPostgres connects using CONNECTION_STRING, runs SELECT NOW(), and reuses pool", async () => {
-		process.env.CONNECTION_STRING = "postgres://user:pass@localhost:5432/testdb";
+		process.env.CONNECTION_STRING = "postgres://demo:demo@pinguinho.ddns.net:5432/testdb";
 		const { connectPostgres, closePostgres } = require("./connection.cjs");
 
 		const pool1 = await connectPostgres();
@@ -57,7 +57,7 @@ describe("PostgreSQL module", () => {
 		expect(MockPool).toHaveBeenCalledTimes(1);
 		expect(MockPool).toHaveBeenCalledWith(
 			expect.objectContaining({
-				connectionString: "postgres://user:pass@localhost:5432/testdb",
+				connectionString: "postgres://demo:demo@pinguinho.ddns.net:5432/testdb",
 			}),
 		);
 		expect(mockClientQuery).toHaveBeenCalledWith("SELECT NOW()");
@@ -78,7 +78,7 @@ describe("PostgreSQL module", () => {
 	});
 
 	test("withPostgresTransaction commits on success and rolls back on error", async () => {
-		process.env.POSTGRES_CONNECTION_STRING = "postgres://localhost:5432/db";
+		process.env.POSTGRES_CONNECTION_STRING = "postgres://demo:demo@pinguinho.ddns.net:5432/db";
 		const { withPostgresTransaction } = require("./connection.cjs");
 
 		const result = await withPostgresTransaction(async (client) => {
@@ -129,14 +129,10 @@ describe("PostgreSQL module", () => {
 	});
 
 	test("createPostgresRepository performs Hibernate-like CRUD operations", async () => {
-		process.env.DATABASE_URL = "postgres://localhost:5432/db";
+		process.env.DATABASE_URL = "postgres://demo:demo@pinguinho.ddns.net:5432/db";
 		const { createPostgresRepository } = require("./createRepository.cjs");
 
-		const usersRepo = createPostgresRepository({
-			table: "users",
-			schema: "public",
-			idColumn: "id",
-		});
+		const usersRepo = createPostgresRepository("users", "public", "id");
 
 		// find
 		mockPoolQuery.mockResolvedValueOnce({ rows: [{ id: 1, name: "Luis" }] });
@@ -214,6 +210,74 @@ describe("PostgreSQL module", () => {
 		);
 	});
 
+	test("createPostgresRepository defaults to the public schema", async () => {
+		process.env.DATABASE_URL = "postgres://demo:demo@pinguinho.ddns.net:5432/db";
+		const { createPostgresRepository } = require("./createRepository.cjs");
+		const usersRepo = createPostgresRepository("users");
+
+		mockPoolQuery.mockResolvedValueOnce({ rows: [] });
+		await usersRepo.find();
+
+		expect(mockPoolQuery).toHaveBeenLastCalledWith(
+			'SELECT * FROM "public"."users"',
+			[],
+		);
+	});
+
+	test("createPostgresRepository accepts schema and primary-key column parameters", async () => {
+		process.env.DATABASE_URL = "postgres://demo:demo@pinguinho.ddns.net:5432/db";
+		const { createPostgresRepository } = require("./createRepository.cjs");
+		const usersRepo = createPostgresRepository("users", "accounts", "user_id");
+
+		mockPoolQuery.mockResolvedValueOnce({ rows: [{ user_id: 1 }] });
+		await usersRepo.findById(1);
+
+		expect(mockPoolQuery).toHaveBeenLastCalledWith(
+			'SELECT * FROM "accounts"."users" WHERE "user_id" = $1 LIMIT $2',
+			[1, 1],
+		);
+	});
+
+	test("createPostgresRepository uses a separate pool for each configured database", async () => {
+		process.env.DATABASE_URL = "postgres://demo:demo@pinguinho.ddns.net:5432/db";
+		const { createPostgresRepository } = require("./createRepository.cjs");
+		const clientsRepo = createPostgresRepository({
+			database: "LDA-FINANCE",
+			table: "clients",
+		});
+		const usersRepo = createPostgresRepository({
+			database: "pingobras-sg",
+			table: "users",
+		});
+
+		mockPoolQuery.mockResolvedValue({ rows: [] });
+		await clientsRepo.find();
+		await clientsRepo.find();
+		await usersRepo.find();
+
+		expect(MockPool).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({
+				connectionString: "postgres://demo:demo@pinguinho.ddns.net:5432/LDA-FINANCE",
+				database: "LDA-FINANCE",
+			}),
+		);
+		expect(MockPool).toHaveBeenNthCalledWith(
+			2,
+			expect.objectContaining({
+				connectionString: "postgres://demo:demo@pinguinho.ddns.net:5432/pingobras-sg",
+				database: "pingobras-sg",
+			}),
+		);
+		expect(mockPoolQuery).toHaveBeenNthCalledWith(
+			1,
+			'SELECT * FROM "public"."clients"',
+			[],
+		);
+		expect(MockPool).toHaveBeenCalledTimes(2);
+		expect(mockPoolQuery).toHaveBeenCalledTimes(3);
+	});
+
 	test("postgres index exports all repository and connection helpers", () => {
 		const pgIndex = require("./index.cjs");
 
@@ -238,7 +302,7 @@ describe("PostgreSQL module", () => {
 	});
 
 	test("logs operation context and detailed PostgreSQL error metadata", async () => {
-		process.env.DATABASE_URL = "postgres://localhost:5432/db";
+		process.env.DATABASE_URL = "postgres://demo:demo@pinguinho.ddns.net:5432/db";
 		const pgErr = Object.assign(new Error("duplicate key value violates unique constraint"), {
 			code: "23505",
 			detail: "Key (email)=(a@b.com) already exists.",

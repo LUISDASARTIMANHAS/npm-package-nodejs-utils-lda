@@ -9,7 +9,7 @@ const { quoteIdentifier, buildWhereClause } = require("../utils.cjs");
  * @param {object} [filter={}]
  * @returns {Promise<boolean>}
  */
-async function existsRow(tableName, filter = {}) {
+async function existsRow(tableName, filter = {}, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { clause, params } = buildWhereClause(filter);
 
@@ -17,7 +17,7 @@ async function existsRow(tableName, filter = {}) {
 	return runPostgresOperation(
 		{ operation: "existsRow", tableName },
 		async () => {
-			const result = await queryPostgres(sql, params);
+			const result = await queryPostgres(sql, params, database);
 			return Boolean(result.rows[0]?.exists);
 		},
 	);

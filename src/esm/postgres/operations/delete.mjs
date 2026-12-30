@@ -9,7 +9,7 @@ import { quoteIdentifier, buildWhereClause } from "../utils.mjs";
  * @param {object} filter
  * @returns {Promise<object|null>}
  */
-export async function deleteOneRow(tableName, filter) {
+export async function deleteOneRow(tableName, filter, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { clause, params } = buildWhereClause(filter);
 
@@ -17,7 +17,7 @@ export async function deleteOneRow(tableName, filter) {
 	return runPostgresOperation(
 		{ operation: "deleteOneRow", tableName },
 		async () => {
-			const result = await queryPostgres(sql, params);
+			const result = await queryPostgres(sql, params, database);
 			return result.rows[0] || null;
 		},
 	);
@@ -30,7 +30,7 @@ export async function deleteOneRow(tableName, filter) {
  * @param {object} filter
  * @returns {Promise<Array<object>>}
  */
-export async function deleteRows(tableName, filter) {
+export async function deleteRows(tableName, filter, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { clause, params } = buildWhereClause(filter);
 
@@ -38,7 +38,7 @@ export async function deleteRows(tableName, filter) {
 	return runPostgresOperation(
 		{ operation: "deleteRows", tableName },
 		async () => {
-			const result = await queryPostgres(sql, params);
+			const result = await queryPostgres(sql, params, database);
 			return result.rows;
 		},
 	);

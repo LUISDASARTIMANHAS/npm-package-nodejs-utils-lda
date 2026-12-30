@@ -39,7 +39,7 @@ function buildSetClause(data) {
  * @param {object} data
  * @returns {Promise<object|null>}
  */
-async function updateOneRow(tableName, filter, data) {
+async function updateOneRow(tableName, filter, data, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { setClause, params, nextIndex } = buildSetClause(data);
 	const { clause, params: whereParams } = buildWhereClause(filter, nextIndex);
@@ -48,7 +48,7 @@ async function updateOneRow(tableName, filter, data) {
 	return runPostgresOperation(
 		{ operation: "updateOneRow", tableName },
 		async () => {
-			const result = await queryPostgres(sql, [...params, ...whereParams]);
+			const result = await queryPostgres(sql, [...params, ...whereParams], database);
 			return result.rows[0] || null;
 		},
 	);
@@ -62,7 +62,7 @@ async function updateOneRow(tableName, filter, data) {
  * @param {object} data
  * @returns {Promise<Array<object>>}
  */
-async function updateRows(tableName, filter, data) {
+async function updateRows(tableName, filter, data, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { setClause, params, nextIndex } = buildSetClause(data);
 	const { clause, params: whereParams } = buildWhereClause(filter, nextIndex);
@@ -71,7 +71,7 @@ async function updateRows(tableName, filter, data) {
 	return runPostgresOperation(
 		{ operation: "updateRows", tableName },
 		async () => {
-			const result = await queryPostgres(sql, [...params, ...whereParams]);
+			const result = await queryPostgres(sql, [...params, ...whereParams], database);
 			return result.rows;
 		},
 	);
@@ -85,7 +85,7 @@ async function updateRows(tableName, filter, data) {
  * @param {Array<string>|string} conflictColumns
  * @returns {Promise<object>}
  */
-async function upsertRow(tableName, data, conflictColumns = ["id"]) {
+async function upsertRow(tableName, data, conflictColumns = ["id"], database) {
 	if (!data || typeof data !== "object" || Array.isArray(data)) {
 		throw new TypeError("Data must be an object");
 	}
@@ -125,7 +125,7 @@ async function upsertRow(tableName, data, conflictColumns = ["id"]) {
 	return runPostgresOperation(
 		{ operation: "upsertRow", tableName },
 		async () => {
-			const result = await queryPostgres(sql, values);
+			const result = await queryPostgres(sql, values, database);
 			return result.rows[0] || null;
 		},
 	);

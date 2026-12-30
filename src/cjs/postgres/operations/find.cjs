@@ -18,7 +18,7 @@ const {
  * @param {number} [options.offset]
  * @returns {Promise<Array<object>>}
  */
-async function findRows(tableName, filter = {}, options = {}) {
+async function findRows(tableName, filter = {}, options = {}, database) {
 	const quotedTable = quoteIdentifier(tableName);
 
 	let selectCols = "*";
@@ -46,7 +46,7 @@ async function findRows(tableName, filter = {}, options = {}) {
 	return runPostgresOperation(
 		{ operation: "findRows", tableName },
 		async () => {
-			const result = await queryPostgres(parts.join(" "), params);
+			const result = await queryPostgres(parts.join(" "), params, database);
 			return result.rows;
 		},
 	);
@@ -60,11 +60,11 @@ async function findRows(tableName, filter = {}, options = {}) {
  * @param {object} [options={}]
  * @returns {Promise<object|null>}
  */
-async function findOneRow(tableName, filter = {}, options = {}) {
+async function findOneRow(tableName, filter = {}, options = {}, database) {
 	const rows = await findRows(tableName, filter, {
 		...options,
 		limit: 1,
-	});
+	}, database);
 	return rows[0] || null;
 }
 
@@ -76,11 +76,11 @@ async function findOneRow(tableName, filter = {}, options = {}) {
  * @param {string} [idColumn="id"]
  * @returns {Promise<object|null>}
  */
-async function findRowById(tableName, id, idColumn = "id") {
+async function findRowById(tableName, id, idColumn = "id", database) {
 	if (id === undefined || id === null) {
 		throw new TypeError("id is required");
 	}
-	return findOneRow(tableName, { [idColumn]: id });
+	return findOneRow(tableName, { [idColumn]: id }, {}, database);
 }
 
 module.exports = {

@@ -9,7 +9,7 @@ import { quoteIdentifier, buildWhereClause } from "../utils.mjs";
  * @param {object} [filter={}]
  * @returns {Promise<number>}
  */
-export async function countRows(tableName, filter = {}) {
+export async function countRows(tableName, filter = {}, database) {
 	const quotedTable = quoteIdentifier(tableName);
 	const { clause, params } = buildWhereClause(filter);
 
@@ -17,7 +17,7 @@ export async function countRows(tableName, filter = {}) {
 	return runPostgresOperation(
 		{ operation: "countRows", tableName },
 		async () => {
-			const result = await queryPostgres(sql, params);
+			const result = await queryPostgres(sql, params, database);
 			return result.rows[0]?.total || 0;
 		},
 	);

@@ -9,7 +9,7 @@ const { quoteIdentifier } = require("../utils.cjs");
  * @param {object} data
  * @returns {Promise<object>}
  */
-async function insertRow(tableName, data) {
+async function insertRow(tableName, data, database) {
 	if (!data || typeof data !== "object" || Array.isArray(data)) {
 		throw new TypeError("Data must be an object");
 	}
@@ -28,7 +28,7 @@ async function insertRow(tableName, data) {
 	return runPostgresOperation(
 		{ operation: "insertRow", tableName },
 		async () => {
-			const result = await queryPostgres(sql, values);
+			const result = await queryPostgres(sql, values, database);
 			return result.rows[0];
 		},
 	);
@@ -41,7 +41,7 @@ async function insertRow(tableName, data) {
  * @param {Array<object>} data
  * @returns {Promise<Array<object>>}
  */
-async function insertManyRows(tableName, data) {
+async function insertManyRows(tableName, data, database) {
 	if (!Array.isArray(data)) {
 		throw new TypeError("Data must be an array");
 	}
@@ -77,7 +77,7 @@ async function insertManyRows(tableName, data) {
 	return runPostgresOperation(
 		{ operation: "insertManyRows", tableName, meta: `count=${data.length}` },
 		async () => {
-			const result = await queryPostgres(sql, values);
+			const result = await queryPostgres(sql, values, database);
 			return result.rows;
 		},
 	);

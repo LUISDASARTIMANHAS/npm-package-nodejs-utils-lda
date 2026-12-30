@@ -10,35 +10,38 @@ Variáveis de ambiente suportadas automaticamente na conexão (em ordem de prior
 ```js
 // Connection & Transactions
 async function connectPostgres(connectionString, options = {});
-async function getPostgresPool();
-async function queryPostgres(text, params = []);
-async function withPostgresTransaction(callback);
-async function closePostgres();
+async function getPostgresPool(database);
+async function queryPostgres(text, params = [], database);
+async function withPostgresTransaction(callback, database);
+async function closePostgres(database);
 
 // Search / Find
-async function findRows(tableName, filter = {}, options = {});
-async function findOneRow(tableName, filter = {}, options = {});
-async function findRowById(tableName, id, idColumn = "id");
-async function existsRow(tableName, filter = {});
-async function countRows(tableName, filter = {});
+async function findRows(tableName, filter = {}, options = {}, database);
+async function findOneRow(tableName, filter = {}, options = {}, database);
+async function findRowById(tableName, id, idColumn = "id", database);
+async function existsRow(tableName, filter = {}, database);
+async function countRows(tableName, filter = {}, database);
 
 // Insertion
-async function insertRow(tableName, data);
-async function insertManyRows(tableName, data);
+async function insertRow(tableName, data, database);
+async function insertManyRows(tableName, data, database);
 
 // Update / Upsert
-async function updateOneRow(tableName, filter, data);
-async function updateRows(tableName, filter, data);
-async function upsertRow(tableName, data, conflictColumns = ["id"]);
+async function updateOneRow(tableName, filter, data, database);
+async function updateRows(tableName, filter, data, database);
+async function upsertRow(tableName, data, conflictColumns = ["id"], database);
 
 // Deletion
-async function deleteOneRow(tableName, filter);
-async function deleteRows(tableName, filter);
+async function deleteOneRow(tableName, filter, database);
+async function deleteRows(tableName, filter, database);
 
 // Repository Creation (Hibernate-style)
-function createPostgresRepository({ table, schema, idColumn = "id" });
+function createPostgresRepository({ database, table, schema = "public", idColumn = "id" });
 /*
-  Returns a repository object bound to the configured table (and optional schema):
+  Returns a repository bound to the database, table, and schema. Repositories
+  using different database names use separate connection pools. When database
+  is omitted, the configured default connection is used. The previous positional
+  form createPostgresRepository(table, schema, idColumn) remains supported.
   - async find(filter = {}, options = {})
   - async findOne(filter = {}, options = {})
   - async findById(id)
