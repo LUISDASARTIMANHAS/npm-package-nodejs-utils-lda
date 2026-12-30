@@ -54,6 +54,9 @@ export * from "./mongodb/index.mjs";
 
 // POSTGRESQL
 export * from "./postgres/index.mjs";
+
+// domain UTils
+export * from "./domain/domainUtils.mjs";
 // ----------------------------
 // EXPORTAÇÃO DE MÓDULOS ÚNICOS
 // ----------------------------
